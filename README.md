@@ -77,6 +77,8 @@ GoWind ERP 的通用基座能力（组织权限、认证、审计、文件存储
 [![Vue](https://img.shields.io/badge/Vue-3.x-4FC08D?logo=vue.js&logoColor=white)](https://vuejs.org/)
 [![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter&logoColor=white)](https://flutter.dev/)
 [![Kratos](https://img.shields.io/badge/Kratos-2.9-00ADD8?logo=go&logoColor=white)](https://go-kratos.dev/)
+[![Last Commit](https://img.shields.io/github/last-commit/tx7do/go-wind-erp?style=flat-square)](https://github.com/tx7do/go-wind-erp/commits/main)
+[![PRs Welcome](https://img.shields.io/badge/PRs-Welcome-brightgreen?style=flat-square)](https://makeapullrequest.com)
 
 ### 后端
 
