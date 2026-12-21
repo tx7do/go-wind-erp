@@ -5,6 +5,12 @@
 # GoWind ERP
 
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+[![Go Version](https://img.shields.io/badge/Go-1.25+-00ADD8?logo=go&logoColor=white)](https://go.dev/)
+[![Vue](https://img.shields.io/badge/Vue-3.x-4FC08D?logo=vue.js&logoColor=white)](https://vuejs.org/)
+[![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter&logoColor=white)](https://flutter.dev/)
+[![Kratos](https://img.shields.io/badge/Kratos-2.9-00ADD8?logo=go&logoColor=white)](https://go-kratos.dev/)
+[![Last Commit](https://img.shields.io/github/last-commit/tx7do/go-wind-erp?style=flat-square)](https://github.com/tx7do/go-wind-erp/commits/main)
+[![PRs Welcome](https://img.shields.io/badge/PRs-Welcome-brightgreen?style=flat-square)](https://makeapullrequest.com)
 
 [English](./README.en-US.md) | [中文](./README.md) | **日本語**
 
@@ -72,13 +78,6 @@ GoWind ERP は、組織と権限、認証、監査、ファイルストレージ
 | モバイル業務機能 | WMS スキャン（入出庫 / 転送 / 取消）、承認センター、経営ダッシュボード |
 
 ## テクノロジースタック
-
-[![Go Version](https://img.shields.io/badge/Go-1.25+-00ADD8?logo=go&logoColor=white)](https://go.dev/)
-[![Vue](https://img.shields.io/badge/Vue-3.x-4FC08D?logo=vue.js&logoColor=white)](https://vuejs.org/)
-[![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter&logoColor=white)](https://flutter.dev/)
-[![Kratos](https://img.shields.io/badge/Kratos-2.9-00ADD8?logo=go&logoColor=white)](https://go-kratos.dev/)
-[![Last Commit](https://img.shields.io/github/last-commit/tx7do/go-wind-erp?style=flat-square)](https://github.com/tx7do/go-wind-erp/commits/main)
-[![PRs Welcome](https://img.shields.io/badge/PRs-Welcome-brightgreen?style=flat-square)](https://makeapullrequest.com)
 
 ### バックエンド
 
