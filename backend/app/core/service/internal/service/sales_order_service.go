@@ -266,14 +266,28 @@ func (s *SalesOrderService) transition(
 		}
 	}
 
-	if err := s.salesOrderRepo.TransitionStatus(ctx, id, old.GetStatus(), to); err != nil {
-		return nil, err
-	}
-
-	// 财务联动：销售单获批即生成全额应收单（手工建账之外的自动来源）。
-	// 生成失败不影响审批结果，仅记录（可手工补建）。
 	if to == salesV1.SalesOrder_APPROVED {
-		if _, err := s.receivableRepo.Create(ctx, &financeV1.CreateReceivableRequest{
+		// 事务外预先解析仓库位置和明细 moves，避免在写事务中做非事务查询。
+		pickingReq := s.buildOutboundPickingRequest(ctx, old, id)
+
+		tx, txErr := s.salesOrderRepo.BeginTx(ctx)
+		if txErr != nil {
+			return nil, txErr
+		}
+		committed := false
+		defer func() {
+			if !committed {
+				_ = tx.Rollback()
+			}
+		}()
+
+		// 1. 原子状态迁移：SUBMITTED -> APPROVED（0 行返回 409 Conflict）。
+		if err := s.salesOrderRepo.TransitionStatusTx(ctx, tx, id, old.GetStatus(), to); err != nil {
+			return nil, err
+		}
+
+		// 2. 财务联动：同一事务内生成全额应收单（失败/超时整体回滚并返回错误）。
+		if _, err := s.receivableRepo.CreateTx(ctx, tx, &financeV1.CreateReceivableRequest{
 			Data: &financeV1.Receivable{
 				SoRef:        trans.Ptr(fmt.Sprintf(soApprovalBizRef, id)),
 				CustomerCode: trans.Ptr(old.GetCustomerCode()),
@@ -281,18 +295,31 @@ func (s *SalesOrderService) transition(
 			},
 		}); err != nil {
 			s.log.Errorf("create receivable for sales order %d failed: %s", id, err.Error())
+			return nil, err
 		}
 
-		// 总账过账（收入确认）：借 应收账款 / 贷 主营业务收入。软失败
-		// （与应收单同模式）——业务事实优先，凭证可对账修复。
+		// 3. 库存联动：若位置解析成功且存在有效明细，同一事务内生成出库拣货单 + 子 moves。
+		if pickingReq != nil {
+			if _, err := s.stockPickingRepo.CreateTx(ctx, tx, pickingReq); err != nil {
+				s.log.Errorf("create outbound picking for so %d failed: %s", id, err.Error())
+				return nil, err
+			}
+		}
+
+		if err := tx.Commit(); err != nil {
+			s.log.Errorf("commit sales order approve tx %d failed: %s", id, err.Error())
+			return nil, salesV1.ErrorInternalServerError("commit sales order approve transaction failed")
+		}
+		committed = true
+
+		// 总账过账（收入确认）：仅在事务成功提交后执行，避免回滚时误过账。
 		s.journal.PostRevenueRecognition(ctx, id, old.GetSoNumber(), old.GetTotalAmount())
 
-		// 库存联动：销售单获批即生成出库拣货单 + 子 moves（借鉴 Odoo
-		// _create_picking / _create_stock_moves）。source = SO.warehouse_code
-		// 对应仓库的内部位置，dest = 租户客户位置。每个 SO 明细产生一条
-		// DRAFT move（sales_order_item_id 指向该明细，借鉴 Odoo sale_line_id）。
-		// 生成失败不影响审批结果，仅记录。
-		s.createOutboundPicking(ctx, old, id)
+		return &emptypb.Empty{}, nil
+	}
+
+	if err := s.salesOrderRepo.TransitionStatus(ctx, id, old.GetStatus(), to); err != nil {
+		return nil, err
 	}
 
 	if createApproval && to == salesV1.SalesOrder_SUBMITTED {
@@ -311,32 +338,29 @@ func (s *SalesOrderService) transition(
 	return &emptypb.Empty{}, nil
 }
 
-// createOutboundPicking 销售单获批后创建出库拣货单 + 子 moves（借鉴 Odoo
-// _create_picking / _create_stock_moves）。source = SO.warehouse_code 对应
-// 仓库的内部位置，dest = 租户客户虚拟位置。每个 SO 明细产生一条 DRAFT move
-// （sales_order_item_id 指向该明细，借鉴 Odoo sale_line_id）。
-// 生成失败仅记录日志，不影响审批结果。
-func (s *SalesOrderService) createOutboundPicking(
+// buildOutboundPickingRequest 预先推导仓库内部位置、客户虚拟位置并构造出库拣货单请求。
+// 若仓库编码缺失、位置主数据未配置或无有效明细，记录日志并返回 nil（不阻断审批）。
+func (s *SalesOrderService) buildOutboundPickingRequest(
 	ctx context.Context,
 	so *salesV1.SalesOrder,
 	soID int64,
-) {
+) *inventoryV1.CreateStockPickingRequest {
 	warehouseCode := so.GetWarehouseCode()
 	if warehouseCode == "" {
 		s.log.Errorf("create outbound picking for so %d failed: no warehouse_code", soID)
-		return
+		return nil
 	}
 
 	// 推导 source（仓库内部位置）与 dest（客户虚拟位置）。
 	sourceLocID, err := s.locationRepo.GetLocationID(ctx, warehouseCode)
 	if err != nil {
 		s.log.Errorf("create outbound picking for so %d failed: resolve source location: %s", soID, err.Error())
-		return
+		return nil
 	}
 	destLocID, err := s.locationRepo.GetCustomerLocationID(ctx)
 	if err != nil {
 		s.log.Errorf("create outbound picking for so %d failed: resolve customer location: %s", soID, err.Error())
-		return
+		return nil
 	}
 
 	// 构建子 moves：每条 SO 明细对应一条 DRAFT move。
@@ -353,10 +377,10 @@ func (s *SalesOrderService) createOutboundPicking(
 	}
 	if len(moves) == 0 {
 		s.log.Errorf("create outbound picking for so %d failed: no valid items", soID)
-		return
+		return nil
 	}
 
-	_, err = s.stockPickingRepo.Create(ctx, &inventoryV1.CreateStockPickingRequest{
+	return &inventoryV1.CreateStockPickingRequest{
 		Data: &inventoryV1.StockPicking{
 			PickingType:           inventoryV1.StockPicking_OUTGOING.Enum(),
 			SourceLocationId:      trans.Ptr(sourceLocID),
@@ -364,9 +388,6 @@ func (s *SalesOrderService) createOutboundPicking(
 			PartnerCode:           so.CustomerCode,
 			Moves:                 moves,
 		},
-	})
-	if err != nil {
-		s.log.Errorf("create outbound picking for so %d failed: %s", soID, err.Error())
 	}
 }
 

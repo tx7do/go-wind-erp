@@ -140,11 +140,40 @@ func (r *ReceivableRepo) Get(ctx context.Context, req *financeV1.GetReceivableRe
 
 // Create 建应收单（状态强制 PENDING、已收强制 0；销售联动/手工建账共用）。
 func (r *ReceivableRepo) Create(ctx context.Context, req *financeV1.CreateReceivableRequest) (*financeV1.Receivable, error) {
+	return r.createWithClient(ctx, r.entClient.Client(), req)
+}
+
+// CreateTx 事务内建应收单（与 Create 同语义，供销售单审批等跨表事务使用）。
+func (r *ReceivableRepo) CreateTx(ctx context.Context, tx *ent.Tx, req *financeV1.CreateReceivableRequest) (*financeV1.Receivable, error) {
+	return r.createWithClient(ctx, tx.Client(), req)
+}
+
+func (r *ReceivableRepo) createWithClient(ctx context.Context, client *ent.Client, req *financeV1.CreateReceivableRequest) (*financeV1.Receivable, error) {
 	if req == nil || req.Data == nil {
 		return nil, financeV1.ErrorBadRequest("invalid parameter")
 	}
 
-	builder := r.entClient.Client().Receivable.Create().
+	// 幂等防重：同一租户同一来源销售单引用只允许存在一张未取消的应收单。
+	if soRef := req.Data.GetSoRef(); soRef != "" {
+		dupQuery := client.Receivable.Query().
+			Where(receivable.SoRefEQ(soRef)).
+			Where(receivable.StatusNEQ(receivable.StatusCancelled))
+		if tid, hasTenant := maybeTenantFromViewer(ctx); hasTenant {
+			dupQuery.Where(receivable.TenantIDEQ(tid))
+		} else if req.Data.TenantId != nil {
+			dupQuery.Where(receivable.TenantIDEQ(req.Data.GetTenantId()))
+		}
+		exists, err := dupQuery.Exist(ctx)
+		if err != nil {
+			r.log.Errorf("check duplicate receivable failed: %s", err.Error())
+			return nil, financeV1.ErrorInternalServerError("check duplicate receivable failed")
+		}
+		if exists {
+			return nil, financeV1.ErrorConflict("receivable already exists for so_ref")
+		}
+	}
+
+	builder := client.Receivable.Create().
 		SetNillableTenantID(req.Data.TenantId).
 		SetReceivableNumber(nextDocNumber("AR")).
 		SetNillableSoRef(req.Data.SoRef).

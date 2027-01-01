@@ -141,11 +141,40 @@ func (r *PayableRepo) Get(ctx context.Context, req *financeV1.GetPayableRequest)
 
 // Create 建应付单（状态强制 PENDING、已付强制 0；采购联动/手工建账共用）。
 func (r *PayableRepo) Create(ctx context.Context, req *financeV1.CreatePayableRequest) (*financeV1.Payable, error) {
+	return r.createWithClient(ctx, r.entClient.Client(), req)
+}
+
+// CreateTx 事务内建应付单（与 Create 同语义，供采购单审批等跨表事务使用）。
+func (r *PayableRepo) CreateTx(ctx context.Context, tx *ent.Tx, req *financeV1.CreatePayableRequest) (*financeV1.Payable, error) {
+	return r.createWithClient(ctx, tx.Client(), req)
+}
+
+func (r *PayableRepo) createWithClient(ctx context.Context, client *ent.Client, req *financeV1.CreatePayableRequest) (*financeV1.Payable, error) {
 	if req == nil || req.Data == nil {
 		return nil, financeV1.ErrorBadRequest("invalid parameter")
 	}
 
-	builder := r.entClient.Client().Payable.Create().
+	// 幂等防重：同一租户同一来源采购单引用只允许存在一张未取消的应付单。
+	if poRef := req.Data.GetPoRef(); poRef != "" {
+		dupQuery := client.Payable.Query().
+			Where(payable.PoRefEQ(poRef)).
+			Where(payable.StatusNEQ(payable.StatusCancelled))
+		if tid, hasTenant := maybeTenantFromViewer(ctx); hasTenant {
+			dupQuery.Where(payable.TenantIDEQ(tid))
+		} else if req.Data.TenantId != nil {
+			dupQuery.Where(payable.TenantIDEQ(req.Data.GetTenantId()))
+		}
+		exists, err := dupQuery.Exist(ctx)
+		if err != nil {
+			r.log.Errorf("check duplicate payable failed: %s", err.Error())
+			return nil, financeV1.ErrorInternalServerError("check duplicate payable failed")
+		}
+		if exists {
+			return nil, financeV1.ErrorConflict("payable already exists for po_ref")
+		}
+	}
+
+	builder := client.Payable.Create().
 		SetNillableTenantID(req.Data.TenantId).
 		SetPayableNumber(nextDocNumber("AP")).
 		SetNillablePoRef(req.Data.PoRef).

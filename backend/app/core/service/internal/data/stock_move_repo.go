@@ -47,6 +47,27 @@ func (r *StockMoveRepo) CreateMovesForPicking(
 	sourceLocationID, destinationLocationID int64,
 	moves []*inventoryV1.StockMove,
 ) error {
+	return r.createMovesForPickingWithClient(ctx, r.entClient.Client(), pickingID, sourceLocationID, destinationLocationID, moves)
+}
+
+// CreateMovesForPickingTx 事务内批量创建子移动计划（与 CreateMovesForPicking 同语义）。
+func (r *StockMoveRepo) CreateMovesForPickingTx(
+	ctx context.Context,
+	tx *ent.Tx,
+	pickingID int64,
+	sourceLocationID, destinationLocationID int64,
+	moves []*inventoryV1.StockMove,
+) error {
+	return r.createMovesForPickingWithClient(ctx, tx.Client(), pickingID, sourceLocationID, destinationLocationID, moves)
+}
+
+func (r *StockMoveRepo) createMovesForPickingWithClient(
+	ctx context.Context,
+	client *ent.Client,
+	pickingID int64,
+	sourceLocationID, destinationLocationID int64,
+	moves []*inventoryV1.StockMove,
+) error {
 	if pickingID == 0 || len(moves) == 0 {
 		return nil
 	}
@@ -55,7 +76,7 @@ func (r *StockMoveRepo) CreateMovesForPicking(
 		if move == nil {
 			continue
 		}
-		builder := r.entClient.Client().StockMove.Create().
+		builder := client.StockMove.Create().
 			SetPickingID(pickingID).
 			SetSourceLocationID(sourceLocationID).
 			SetDestinationLocationID(destinationLocationID).
@@ -87,7 +108,15 @@ func (r *StockMoveRepo) GetMovesByPicking(
 	ctx context.Context,
 	pickingID int64,
 ) []*inventoryV1.StockMove {
-	rows, err := r.entClient.Client().StockMove.Query().
+	return r.getMovesByPickingWithClient(ctx, r.entClient.Client(), pickingID)
+}
+
+func (r *StockMoveRepo) getMovesByPickingWithClient(
+	ctx context.Context,
+	client *ent.Client,
+	pickingID int64,
+) []*inventoryV1.StockMove {
+	rows, err := client.StockMove.Query().
 		Where(stockmove.PickingIDEQ(pickingID)).
 		All(ctx)
 	if err != nil {

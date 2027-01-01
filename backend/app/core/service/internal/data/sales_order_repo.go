@@ -255,6 +255,32 @@ func (r *SalesOrderRepo) IsExist(ctx context.Context, id int64) (bool, error) {
 	return exist, nil
 }
 
+// BeginTx 开启一个 DB 事务（供销售单审批等需要跨表原子性的操作使用）。
+func (r *SalesOrderRepo) BeginTx(ctx context.Context) (*ent.Tx, error) {
+	tx, err := r.entClient.Client().Tx(ctx)
+	if err != nil {
+		r.log.Errorf("start transaction failed: %s", err.Error())
+		return nil, salesV1.ErrorInternalServerError("start transaction failed")
+	}
+	return tx, nil
+}
+
+// FinishTx 根据 err 提交或回滚事务。
+func (r *SalesOrderRepo) FinishTx(tx *ent.Tx, err error) {
+	if tx == nil {
+		return
+	}
+	if err != nil {
+		if rollbackErr := tx.Rollback(); rollbackErr != nil {
+			r.log.Errorf("transaction rollback failed: %s", rollbackErr.Error())
+		}
+		return
+	}
+	if commitErr := tx.Commit(); commitErr != nil {
+		r.log.Errorf("transaction commit failed: %s", commitErr.Error())
+	}
+}
+
 // TransitionStatus 原子状态迁移：仅当当前状态为 from 时才更新为 to。
 // 0 行受影响说明已被并发变更，返回 Conflict。
 func (r *SalesOrderRepo) TransitionStatus(
@@ -262,10 +288,29 @@ func (r *SalesOrderRepo) TransitionStatus(
 	id int64,
 	from, to salesV1.SalesOrder_Status,
 ) error {
+	return r.transitionStatusWithClient(ctx, r.entClient.Client(), id, from, to)
+}
+
+// TransitionStatusTx 事务内原子状态迁移（与 TransitionStatus 同语义）。
+func (r *SalesOrderRepo) TransitionStatusTx(
+	ctx context.Context,
+	tx *ent.Tx,
+	id int64,
+	from, to salesV1.SalesOrder_Status,
+) error {
+	return r.transitionStatusWithClient(ctx, tx.Client(), id, from, to)
+}
+
+func (r *SalesOrderRepo) transitionStatusWithClient(
+	ctx context.Context,
+	client *ent.Client,
+	id int64,
+	from, to salesV1.SalesOrder_Status,
+) error {
 	tid, hasTenant := maybeTenantFromViewer(ctx)
 	callerUserID, hasUser := viewerUserIDFromContext(ctx)
 
-	builder := r.entClient.Client().SalesOrder.Update().
+	builder := client.SalesOrder.Update().
 		Where(salesorder.IDEQ(id)).
 		Where(salesorder.StatusEQ(*r.statusConverter.ToEntity(trans.Ptr(from)))).
 		SetStatus(*r.statusConverter.ToEntity(trans.Ptr(to))).

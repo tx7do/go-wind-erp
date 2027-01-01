@@ -180,6 +180,15 @@ func (r *StockPickingRepo) Get(ctx context.Context, req *inventoryV1.GetStockPic
 }
 
 func (r *StockPickingRepo) Create(ctx context.Context, req *inventoryV1.CreateStockPickingRequest) (*inventoryV1.StockPicking, error) {
+	return r.createWithClient(ctx, r.entClient.Client(), req)
+}
+
+// CreateTx 事务内创建拣货单与子 moves（与 Create 同语义，供采购单审批等跨表事务使用）。
+func (r *StockPickingRepo) CreateTx(ctx context.Context, tx *ent.Tx, req *inventoryV1.CreateStockPickingRequest) (*inventoryV1.StockPicking, error) {
+	return r.createWithClient(ctx, tx.Client(), req)
+}
+
+func (r *StockPickingRepo) createWithClient(ctx context.Context, client *ent.Client, req *inventoryV1.CreateStockPickingRequest) (*inventoryV1.StockPicking, error) {
 	if req == nil || req.Data == nil {
 		return nil, inventoryV1.ErrorBadRequest("invalid parameter")
 	}
@@ -189,9 +198,29 @@ func (r *StockPickingRepo) Create(ctx context.Context, req *inventoryV1.CreateSt
 		return nil, inventoryV1.ErrorBadRequest("source and destination locations are required")
 	}
 
+	// 幂等防重：同一租户同一采购单只允许自动创建一张 INCOMING 入库拣货单。
+	if req.Data.GetPurchaseOrderId() > 0 && req.Data.GetPickingType() == inventoryV1.StockPicking_INCOMING {
+		dupQuery := client.StockPicking.Query().
+			Where(stockpicking.PurchaseOrderIDEQ(req.Data.GetPurchaseOrderId())).
+			Where(stockpicking.PickingTypeEQ(stockpicking.PickingTypeIncoming))
+		if tid, hasTenant := maybeTenantFromViewer(ctx); hasTenant {
+			dupQuery.Where(stockpicking.TenantIDEQ(tid))
+		} else if req.Data.TenantId != nil {
+			dupQuery.Where(stockpicking.TenantIDEQ(req.Data.GetTenantId()))
+		}
+		exists, err := dupQuery.Exist(ctx)
+		if err != nil {
+			r.log.Errorf("check duplicate incoming picking failed: %s", err.Error())
+			return nil, inventoryV1.ErrorInternalServerError("check duplicate incoming picking failed")
+		}
+		if exists {
+			return nil, inventoryV1.ErrorConflict("incoming stock picking already exists for purchase order")
+		}
+	}
+
 	pickingNumber := nextDocNumber("PK")
 
-	builder := r.entClient.Client().StockPicking.Create().
+	builder := client.StockPicking.Create().
 		SetNillableTenantID(req.Data.TenantId).
 		SetPickingNumber(pickingNumber).
 		SetNillablePickingType(r.pickingTypeConverter.ToEntity(req.Data.PickingType)).
@@ -214,8 +243,8 @@ func (r *StockPickingRepo) Create(ctx context.Context, req *inventoryV1.CreateSt
 	}
 
 	// 创建嵌套子 moves（状态恒为 DRAFT，location 从拣货单继承）。
-	if err := r.moveRepo.CreateMovesForPicking(
-		ctx, t.ID,
+	if err := r.moveRepo.createMovesForPickingWithClient(
+		ctx, client, t.ID,
 		*t.SourceLocationID, *t.DestinationLocationID,
 		req.Data.Moves,
 	); err != nil {
@@ -223,7 +252,7 @@ func (r *StockPickingRepo) Create(ctx context.Context, req *inventoryV1.CreateSt
 	}
 
 	dto := r.mapper.ToDTO(t)
-	dto.Moves = r.moveRepo.GetMovesByPicking(ctx, t.ID)
+	dto.Moves = r.moveRepo.getMovesByPickingWithClient(ctx, client, t.ID)
 	ds := r.deriveStateFromMoves(dto.Moves)
 	dto.DerivedState = &ds
 	return dto, nil

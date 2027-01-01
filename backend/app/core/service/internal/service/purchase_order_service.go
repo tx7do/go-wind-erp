@@ -257,14 +257,26 @@ func (s *PurchaseOrderService) transition(
 		}
 	}
 
-	if err := s.purchaseOrderRepo.TransitionStatus(ctx, id, old.GetStatus(), to); err != nil {
-		return nil, err
-	}
-
-	// 财务联动：采购单获批即生成全额应付单（手工建账之外的自动来源）。
-	// 生成失败不影响审批结果，仅记录（可手工补建）。
 	if to == procurementV1.PurchaseOrder_APPROVED {
-		if _, err := s.payableRepo.Create(ctx, &financeV1.CreatePayableRequest{
+		// 事务外预先解析仓库位置和明细 moves，避免在写事务中做非事务查询。
+		pickingReq := s.buildInboundPickingRequest(ctx, old, id)
+
+		tx, txErr := s.purchaseOrderRepo.BeginTx(ctx)
+		if txErr != nil {
+			return nil, txErr
+		}
+		var err error
+		defer func() {
+			s.purchaseOrderRepo.FinishTx(tx, err)
+		}()
+
+		// 1. 原子状态迁移：SUBMITTED -> APPROVED（0 行返回 409 Conflict）。
+		if err = s.purchaseOrderRepo.TransitionStatusTx(ctx, tx, id, old.GetStatus(), to); err != nil {
+			return nil, err
+		}
+
+		// 2. 财务联动：同一事务内生成应付单（失败/超时整体回滚并返回错误）。
+		if _, err = s.payableRepo.CreateTx(ctx, tx, &financeV1.CreatePayableRequest{
 			Data: &financeV1.Payable{
 				PoRef:        trans.Ptr(fmt.Sprintf(poApprovalBizRef, id)),
 				SupplierCode: trans.Ptr(old.GetSupplierCode()),
@@ -272,14 +284,22 @@ func (s *PurchaseOrderService) transition(
 			},
 		}); err != nil {
 			s.log.Errorf("create payable for purchase order %d failed: %s", id, err.Error())
+			return nil, err
 		}
 
-		// 库存联动：采购单获批即生成入库拣货单 + 子 moves（借鉴 Odoo
-		// _create_picking / _create_stock_moves）。source = 租户供应商
-		// 位置，dest = PO.warehouse_code 对应仓库的接收位置。每个 PO 明细
-		// 产生一条 DRAFT move（purchase_order_item_id 指向该明细，借鉴
-		// Odoo purchase_line_id）。生成失败不影响审批结果，仅记录。
-		s.createInboundPicking(ctx, old, id)
+		// 3. 库存联动：若位置解析成功且存在有效明细，同一事务内生成入库拣货单 + 子 moves。
+		if pickingReq != nil {
+			if _, err = s.stockPickingRepo.CreateTx(ctx, tx, pickingReq); err != nil {
+				s.log.Errorf("create inbound picking for po %d failed: %s", id, err.Error())
+				return nil, err
+			}
+		}
+
+		return &emptypb.Empty{}, nil
+	}
+
+	if err := s.purchaseOrderRepo.TransitionStatus(ctx, id, old.GetStatus(), to); err != nil {
+		return nil, err
 	}
 
 	if createApproval && to == procurementV1.PurchaseOrder_SUBMITTED {
@@ -298,32 +318,29 @@ func (s *PurchaseOrderService) transition(
 	return &emptypb.Empty{}, nil
 }
 
-// createInboundPicking 采购单获批后创建入库拣货单 + 子 moves（借鉴 Odoo
-// _create_picking / _create_stock_moves）。source = 租户供应商位置，
-// dest = PO.warehouse_code 对应仓库的接收位置。每个 PO 明细产生一条
-// DRAFT move（purchase_order_item_id 指向该明细，借鉴 Odoo purchase_line_id）。
-// 生成失败仅记录日志，不影响审批结果。
-func (s *PurchaseOrderService) createInboundPicking(
+// buildInboundPickingRequest 预先推导供应商位置、仓库接收位置并构造入库拣货单请求。
+// 若仓库编码缺失、位置主数据未配置或无有效明细，记录日志并返回 nil（不阻断审批）。
+func (s *PurchaseOrderService) buildInboundPickingRequest(
 	ctx context.Context,
 	po *procurementV1.PurchaseOrder,
 	poID int64,
-) {
+) *inventoryV1.CreateStockPickingRequest {
 	warehouseCode := po.GetWarehouseCode()
 	if warehouseCode == "" {
 		s.log.Errorf("create inbound picking for po %d failed: no warehouse_code", poID)
-		return
+		return nil
 	}
 
 	// 推导 source（供应商位置）与 dest（仓库接收位置）。
 	sourceLocID, err := s.locationRepo.GetSupplierLocationID(ctx)
 	if err != nil {
 		s.log.Errorf("create inbound picking for po %d failed: resolve supplier location: %s", poID, err.Error())
-		return
+		return nil
 	}
 	destLocID, err := s.locationRepo.GetLocationID(ctx, warehouseCode)
 	if err != nil {
 		s.log.Errorf("create inbound picking for po %d failed: resolve receiving location: %s", poID, err.Error())
-		return
+		return nil
 	}
 
 	// 构建子 moves：每条 PO 明细对应一条 DRAFT move。
@@ -340,21 +357,18 @@ func (s *PurchaseOrderService) createInboundPicking(
 	}
 	if len(moves) == 0 {
 		s.log.Errorf("create inbound picking for po %d failed: no valid items", poID)
-		return
+		return nil
 	}
 
-	_, err = s.stockPickingRepo.Create(ctx, &inventoryV1.CreateStockPickingRequest{
+	return &inventoryV1.CreateStockPickingRequest{
 		Data: &inventoryV1.StockPicking{
-			PickingType:          inventoryV1.StockPicking_INCOMING.Enum(),
-			SourceLocationId:     trans.Ptr(sourceLocID),
+			PickingType:           inventoryV1.StockPicking_INCOMING.Enum(),
+			SourceLocationId:      trans.Ptr(sourceLocID),
 			DestinationLocationId: trans.Ptr(destLocID),
-			PurchaseOrderId:      trans.Ptr(poID),
-			PartnerCode:          po.SupplierCode,
-			Moves:                moves,
+			PurchaseOrderId:       trans.Ptr(poID),
+			PartnerCode:           po.SupplierCode,
+			Moves:                 moves,
 		},
-	})
-	if err != nil {
-		s.log.Errorf("create inbound picking for po %d failed: %s", poID, err.Error())
 	}
 }
 
