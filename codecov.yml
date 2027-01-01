@@ -1,0 +1,6 @@
+# Codecov configuration — https://docs.codecov.com/docs/codecovyml
+# Each CI job uploads with a flag; flags must be declared here or the upload is rejected.
+flags:
+  backend:
+    paths:
+      - backend/

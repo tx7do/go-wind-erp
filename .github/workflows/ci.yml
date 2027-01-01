@@ -1,0 +1,134 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A newer push to the same branch/PR supersedes the run in progress.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (Go)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: backend/go.mod
+          cache: true
+          cache-dependency-path: backend/go.sum
+
+      - name: Build
+        run: go build ./...
+
+      - name: Vet
+        run: go vet ./...
+
+      # ./app/... only: pkg/dtmdriver-kratos and pkg/oss are integration tests
+      # that need a live Consul / MinIO and fail without them.
+      - name: Test with coverage
+        run: go test ./app/... -count=1 -covermode=atomic -coverprofile=coverage.out -coverpkg=./...
+
+      # ent ORM and protobuf output is ~70% of the Go tree. Drop it from the
+      # profile so the number reflects hand-written code, then re-root the
+      # import paths at the repo root so Codecov can map them to files.
+      - name: Keep hand-written code only
+        run: |
+          MODULE=$(go list -m)
+          grep -rl --include='*.go' '^// Code generated' . \
+            | sed -E "s#^\./#${MODULE}/#" > /tmp/generated.txt
+          { sed -n '1p' coverage.out
+            sed '1d' coverage.out | grep -v -F -f /tmp/generated.txt
+          } > coverage.filtered.out
+          sed -E "s#^${MODULE}/#backend/#" coverage.filtered.out > coverage.upload.out
+          go tool cover -func=coverage.filtered.out | tail -1
+
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v7
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: backend/coverage.upload.out
+          flags: backend
+          disable_search: true
+          # Paths are already re-rooted by the step above.
+          disable_file_fixes: true
+          # A Codecov outage must not turn the build red.
+          fail_ci_if_error: false
+
+  admin:
+    name: Admin Frontend (pnpm)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend/admin
+    steps:
+      - uses: actions/checkout@v7
+
+      # The monorepo lives in a subdirectory, so point the action at its
+      # package.json ("packageManager": pnpm@10.19.0) — otherwise it errors
+      # with "No pnpm version is specified".
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: frontend/admin/package.json
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: frontend/admin/pnpm-lock.yaml
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      # Non-blocking: apps/admin currently has ~170 type errors, mostly the
+      # protobuf int64/uint64 -> string mapping being used as number.
+      # Remove continue-on-error once those are fixed.
+      - name: Type check
+        run: pnpm check:type
+        continue-on-error: true
+
+  mobile:
+    name: Mobile (Flutter)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend/app/flutter_app
+    steps:
+      - uses: actions/checkout@v7
+
+      # Pinned to the revision recorded in .metadata; pubspec.lock needs >=3.44.0.
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.44.0'
+          channel: stable
+          cache: true
+
+      - name: Pub get
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      # pubspec.yaml lists .env as an asset, but .env is untracked (local
+      # secrets), so the asset bundle cannot be built on a fresh checkout.
+      # The tests never read it; an empty file is enough.
+      - name: Create placeholder .env asset
+        run: touch .env
+
+      - name: Test
+        run: flutter test
