@@ -201,6 +201,9 @@ func (s *FileTransferService) presignedUploadFile(ctx context.Context, req *stor
 
 // UploadFile 上传文件
 func (s *FileTransferService) UploadFile(ctx context.Context, req *storageV1.UploadFileRequest) (*storageV1.UploadFileResponse, error) {
+	if req == nil {
+		return nil, storageV1.ErrorUploadFailed("unknown upload source")
+	}
 	switch req.Source.(type) {
 	case *storageV1.UploadFileRequest_File:
 		return s.directUploadFile(ctx, req)

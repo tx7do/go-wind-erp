@@ -64,7 +64,6 @@ func (DictEntry) Edges() []ent.Edge {
 			Unique(),
 
 		edge.To("i18ns", DictEntryI18n.Type).
-			Required().
 			Annotations(entsql.Annotation{
 				OnDelete: entsql.Cascade,
 			}).

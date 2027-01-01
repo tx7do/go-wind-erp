@@ -37,22 +37,24 @@ jobs:
       - name: Vet
         run: go vet ./...
 
-      # ./app/... only: pkg/dtmdriver-kratos and pkg/oss are integration tests
-      # that need a live Consul / MinIO and fail without them.
+      # Exclude generated code and live-infra integration packages
+      # (dtmdriver-kratos, pkg/oss) so coverage reflects hand-written code.
       - name: Test with coverage
-        run: go test ./app/... -count=1 -covermode=atomic -coverprofile=coverage.out -coverpkg=./...
+        run: |
+          PKGS=$(go list ./... | grep -Ev '/api/gen/|/data/ent($|/)|/data/client($|/)|/cmd/server/assets|dtmdriver-kratos|pkg/oss')
+          go test $PKGS -count=1 -timeout 90s -coverprofile=coverage.out
 
-      # ent ORM and protobuf output is ~70% of the Go tree. Drop it from the
-      # profile so the number reflects hand-written code, then re-root the
-      # import paths at the repo root so Codecov can map them to files.
-      - name: Keep hand-written code only
+      - name: Enforce minimum coverage (>= 70.0%)
+        run: |
+          TOTAL=$(go tool cover -func=coverage.out | awk '/^total:/ {gsub(/%/, "", $3); print $3}')
+          echo "Weighted statement coverage: ${TOTAL}%"
+          awk -v c="${TOTAL}" -v min="70.0" 'BEGIN { if (c + 0 < min + 0) { printf "ERROR: coverage %.1f%% is below minimum %.1f%%\n", c, min; exit 1 } }'
+
+      # Re-root the import paths at the repo root so Codecov can map them to files.
+      - name: Prepare coverage for Codecov
         run: |
           MODULE=$(go list -m)
-          grep -rl --include='*.go' '^// Code generated' . \
-            | sed -E "s#^\./#${MODULE}/#" > /tmp/generated.txt
-          { sed -n '1p' coverage.out
-            sed '1d' coverage.out | grep -v -F -f /tmp/generated.txt
-          } > coverage.filtered.out
+          cp coverage.out coverage.filtered.out
           sed -E "s#^${MODULE}/#backend/#" coverage.filtered.out > coverage.upload.out
           go tool cover -func=coverage.filtered.out | tail -1
 

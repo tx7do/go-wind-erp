@@ -198,6 +198,9 @@ func (s *FileTransferService) presignedUploadFile(ctx context.Context, req *stor
 
 // uploadFile 上传文件的共享分发逻辑，POST 与 PUT 两种入口最终都汇入此处。
 func (s *FileTransferService) uploadFile(ctx context.Context, req *storageV1.UploadFileRequest) (*storageV1.UploadFileResponse, error) {
+	if req == nil {
+		return nil, storageV1.ErrorUploadFailed("unknown upload source")
+	}
 	switch req.Source.(type) {
 	case *storageV1.UploadFileRequest_File:
 		return s.directUploadFile(ctx, req)
@@ -262,6 +265,9 @@ func (s *FileTransferService) DownloadFile(ctx context.Context, req *storageV1.D
 	operator, err := auth.FromContext(ctx)
 	if err != nil {
 		return nil, err
+	}
+	if req == nil {
+		return nil, storageV1.ErrorDownloadFailed("unknown download selector")
 	}
 
 	switch req.Selector.(type) {

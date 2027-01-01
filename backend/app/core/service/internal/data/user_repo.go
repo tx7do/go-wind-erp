@@ -722,6 +722,9 @@ func (r *userRepo) Update(ctx context.Context, req *identityV1.UpdateUserRequest
 			s.Where(sql.EQ(user.FieldID, req.GetId()))
 		},
 	)
+	if err != nil {
+		return err
+	}
 
 	switch constants.DefaultUserTenantRelationType {
 	case constants.UserTenantRelationNone, constants.UserTenantRelationOneToOne:

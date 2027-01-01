@@ -63,7 +63,6 @@ func (DictType) Mixin() []ent.Mixin {
 func (DictType) Edges() []ent.Edge {
 	return []ent.Edge{
 		edge.To("entries", DictEntry.Type).
-			Required().
 			Annotations(entsql.Annotation{
 				OnDelete: entsql.Cascade,
 			}).
