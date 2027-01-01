@@ -80,7 +80,9 @@ export const useAuthStore = defineStore('auth', () => {
   async function authLogin(
     params: Recordable<any>,
     onSuccess?: () => Promise<void> | void,
-  ): Promise<{ userInfo: null | UserInfo } | null> {
+  ): Promise<
+    { captchaRequired?: boolean; userInfo: null | UserInfo } | null
+  > {
     // 异步处理用户登录操作并获取 accessToken
     let userInfo: null | UserInfo = null;
     try {
@@ -160,6 +162,15 @@ export const useAuthStore = defineStore('auth', () => {
       }
     } catch (error) {
       await _doLogout();
+
+      // 渐进式验证码：后端对失败达阈值的登录投递 CAPTCHA_REQUIRED reason——
+      // 原样外露给页面点亮验证码输入，不弹红色错误通知。
+      if (
+        (error as any)?.reason === 'CAPTCHA_REQUIRED' ||
+        (error as any)?.metadata?.captchaRequired
+      ) {
+        return { captchaRequired: true, userInfo: null };
+      }
 
       // 处理登录错误
       // request() 方法可能抛出 Error 实例或纯响应数据对象（含 message 字段）

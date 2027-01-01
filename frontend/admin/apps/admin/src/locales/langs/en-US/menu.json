@@ -54,17 +54,17 @@
     "internalMessageCategory": "Categories"
   },
   "wms": {
-    "moduleName": "Warehouse Management",
+    "moduleName": "Warehouse",
     "warehouse": "Warehouses",
-    "stockQuant": "Stock Quants",
+    "stockQuant": "Stock Ledger",
     "stockPicking": "Stock Pickings",
     "product": "Products",
     "stockLot": "Stock Lots"
   },
   "approval": {
-    "moduleName": "Approval Center",
-    "request": "Approval Requests",
-    "flow": "Approval Flows"
+    "moduleName": "Approvals",
+    "request": "Requests",
+    "flow": "Workflows"
   },
   "procurement": {
     "moduleName": "Procurement",
@@ -75,24 +75,24 @@
     "moduleName": "Finance",
     "payable": "Payables",
     "payment": "Payments",
-    "aging": "Aging Report",
-    "receivable": "Receivable Management",
-    "receipt": "Receipt Ledger",
-    "agingAr": "Receivable Aging",
+    "aging": "AP Aging",
+    "receivable": "Receivables",
+    "receipt": "Receipts",
+    "agingAr": "AR Aging",
     "profit": "Profit Report",
     "trialBalance": "Trial Balance",
     "journal": "Journal Entries",
-    "statement": "Partner Statement",
+    "statement": "Statements",
     "salesRanking": "Sales Ranking"
   },
   "sales": {
-    "moduleName": "Sales Management",
+    "moduleName": "Sales",
     "salesOrder": "Sales Orders",
-    "customer": "Customer Management"
+    "customer": "Customers"
   },
   "billing": {
-    "moduleName": "Subscription & Pricing",
-    "subscription": "My Subscription",
-    "plan": "Plan Management"
+    "moduleName": "Billing",
+    "subscription": "Subscription",
+    "plan": "Plans"
   }
 }

@@ -10,8 +10,8 @@ const log: RouteRecordRaw[] = [
     component: BasicLayout,
     redirect: '/log/login-audit-logs',
     meta: {
-      order: 2004,
-      icon: 'lucide:file-text',
+      order: 2060,
+      icon: 'lucide:scroll-text',
       title: $t('menu.log.moduleName'),
       keepAlive: true,
       authority: ['sys:platform_admin'],

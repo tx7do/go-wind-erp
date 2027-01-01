@@ -41,4 +41,9 @@ func TestNewRestMiddlewareAndServer(t *testing.T) {
 	out := fn.Call(args)
 	require.GreaterOrEqual(t, len(out), 1)
 	assert.False(t, out[0].IsNil())
+
+	// nil rest config returns nil server
+	nilCfgCtx := bootstrap.NewContextWithParam(context.Background(), &conf.AppInfo{}, &conf.Bootstrap{}, log.DefaultLogger)
+	args[0] = reflect.ValueOf(nilCfgCtx)
+	assert.True(t, fn.Call(args)[0].IsNil())
 }

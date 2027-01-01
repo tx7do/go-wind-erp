@@ -24,7 +24,7 @@ const submitLoading = ref(false);
 const userStore = useUserStore();
 
 const avatar = computed(() => {
-  return data.value?.avatar ?? preferences.app.defaultAvatar;
+  return data.value?.avatar || preferences.app.defaultAvatar;
 });
 
 async function refreshProfile() {
@@ -149,6 +149,7 @@ async function handleSubmit() {
     notification.success({
       message: $t('ui.notification.update_success'),
     });
+    await refreshProfile();
   } catch {
     notification.error({
       message: $t('ui.notification.update_failed'),
@@ -191,7 +192,6 @@ reload();
             :custom-request="handleUploadAvatar"
             :show-upload-list="false"
             accept="image/*"
-            :before-upload="() => false"
           >
             <a-button>{{ $t('page.user.button.changeAvatar') }}</a-button>
           </Upload>
@@ -212,7 +212,11 @@ reload();
 .change-avatar {
   img {
     display: block;
-    margin-bottom: 15px;
+    width: 112px;
+    height: 112px;
+    object-fit: cover;
+    margin-bottom: 16px;
+    border: 1px solid hsl(var(--border));
     border-radius: 50%;
   }
 }

@@ -112,7 +112,7 @@ const gridOptions: VxeGridProps<InternalMessageCategory> = {
       field: 'action',
       fixed: 'right',
       slots: { default: 'action' },
-      width: 140,
+      width: 200,
     },
   ],
 };

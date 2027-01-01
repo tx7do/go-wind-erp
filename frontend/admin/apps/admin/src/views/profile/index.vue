@@ -39,32 +39,27 @@ const settingList = [
 
 <template>
   <Page auto-content-height>
-    <a-card>
+    <div class="bg-card border-border rounded-xl border p-4 sm:p-5">
       <a-tabs
         tab-position="left"
-        :tab-bar-style="{ width: '220px' }"
-        class="edge-tabs"
+        :tab-bar-style="{ width: '200px' }"
+        class="profile-tabs"
       >
-        <template v-for="item in settingList" :key="item.key">
-          <a-tab-pane :tab="item.name">
+        <a-tab-pane v-for="item in settingList" :key="item.key" :tab="item.name">
+          <div class="pl-4 sm:pl-6">
             <component :is="item.component" />
-          </a-tab-pane>
-        </template>
+          </div>
+        </a-tab-pane>
       </a-tabs>
-    </a-card>
+    </div>
   </Page>
 </template>
 
-<style lang="less">
-.edge-tabs {
-  margin: 0;
+<style scoped>
+.profile-tabs :deep(.ant-tabs-content-holder) {
+  border-inline-start: 1px solid hsl(var(--border));
 }
-
-/* 使用 Vue scoped 的深度选择器，覆盖 Antd 的默认内边距/外边距 */
-.edge-tabs,
-::v-deep(.ant-tabs-content, .ant-tabs-content-holder, .ant-tabs-tabpane) {
-  padding: 0 !important;
-  margin: 0 !important;
-  box-sizing: border-box;
+.profile-tabs :deep(.ant-tabs-tabpane) {
+  padding: 0;
 }
 </style>

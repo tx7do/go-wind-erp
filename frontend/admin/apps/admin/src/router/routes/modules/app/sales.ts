@@ -11,7 +11,7 @@ const sales: RouteRecordRaw[] = [
     redirect: '/sales/sales-orders',
     meta: {
       order: 1010,
-      icon: 'lucide:store',
+      icon: 'lucide:shopping-bag',
       title: $t('menu.sales.moduleName'),
       keepAlive: true,
       authority: ['sys:platform_admin', 'sys:tenant_manager', 'sys:sales'],

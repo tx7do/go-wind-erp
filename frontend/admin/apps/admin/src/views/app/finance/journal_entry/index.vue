@@ -6,6 +6,7 @@ import { ref } from 'vue';
 import { Page, type VbenFormProps } from '@vben/common-ui';
 
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
+import { VxeColumn, VxeTable } from '@vben/plugins/vxe-table';
 import { centsToYuanLedger, fetchJournalEntries } from '#/api';
 import { $t } from '#/locales';
 import { exportRowsToExcel } from '#/utils/export-excel';
@@ -130,27 +131,41 @@ function handleExport() {
       </template>
       <!-- 分录行放在展开行（与原 a-table expandedRowRender 等价） -->
       <template #expandContent="{ row }">
-        <a-table
-          :columns="[
-            { title: $t('page.journal.account'), dataIndex: 'accountCode' },
-            { title: $t('page.journal.lineSummary'), dataIndex: 'summary' },
-            { title: $t('page.journal.debit'), dataIndex: 'debit', align: 'right' },
-            { title: $t('page.journal.credit'), dataIndex: 'credit', align: 'right' },
-          ]"
-          :data-source="row.lines ?? []"
-          :pagination="false"
-          row-key="id"
-          size="small"
-        >
-          <template #bodyCell="{ column, text }">
-            <template v-if="column.dataIndex === 'debit'">
-              {{ centsToYuanLedger(text) }}
+        <vxe-table :data="row.lines ?? []" :border="false" size="small">
+          <vxe-column
+            field="accountCode"
+            :title="$t('page.journal.account')"
+            width="140"
+          />
+          <vxe-column
+            field="summary"
+            :title="$t('page.journal.lineSummary')"
+          />
+          <vxe-column
+            field="debit"
+            :title="$t('page.journal.debit')"
+            align="right"
+            width="140"
+          >
+            <template #default="{ row: line }">
+              <span class="tabular-nums">{{
+                centsToYuanLedger(line.debit)
+              }}</span>
             </template>
-            <template v-else-if="column.dataIndex === 'credit'">
-              {{ centsToYuanLedger(text) }}
+          </vxe-column>
+          <vxe-column
+            field="credit"
+            :title="$t('page.journal.credit')"
+            align="right"
+            width="140"
+          >
+            <template #default="{ row: line }">
+              <span class="tabular-nums">{{
+                centsToYuanLedger(line.credit)
+              }}</span>
             </template>
-          </template>
-        </a-table>
+          </vxe-column>
+        </vxe-table>
       </template>
     </Grid>
   </Page>

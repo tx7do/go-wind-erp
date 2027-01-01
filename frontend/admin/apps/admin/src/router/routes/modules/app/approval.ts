@@ -10,7 +10,7 @@ const approval: RouteRecordRaw[] = [
     component: BasicLayout,
     redirect: '/approval/requests',
     meta: {
-      order: 1010,
+      order: 1050,
       icon: 'lucide:clipboard-check',
       title: $t('menu.approval.moduleName'),
       keepAlive: true,

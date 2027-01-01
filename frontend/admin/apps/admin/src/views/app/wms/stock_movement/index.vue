@@ -10,10 +10,12 @@ import {
 } from '@vben/common-ui';
 import {
   LucideArrowLeftRight,
+  LucideCheck,
   LucidePrinter,
   LucideTrash2,
 } from '@vben/icons';
 
+import dayjs from 'dayjs';
 import { notification } from 'ant-design-vue';
 
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
@@ -30,6 +32,7 @@ import {
   type inventoryservicev1_StockPicking as StockPicking,
 } from '#/api';
 import { $t } from '#/locales';
+import TableActions, { type TableAction } from '#/components/TableActions.vue';
 import { printStockPickingById } from '#/utils/order-print';
 
 import StockPickingDrawer from './stock_movement-drawer.vue';
@@ -40,6 +43,7 @@ const formOptions: VbenFormProps = {
   collapsed: false,
   showCollapseButton: false,
   submitOnEnter: true,
+  wrapperClass: 'grid-cols-1 md:grid-cols-2 lg:grid-cols-4',
   schema: [
     {
       component: 'Input',
@@ -76,6 +80,22 @@ const formOptions: VbenFormProps = {
         showSearch: true,
       },
     },
+    {
+      component: 'RangePicker',
+      fieldName: 'createdAt',
+      label: $t('ui.table.createdAt'),
+      componentProps: {
+        allowClear: true,
+        presets: [
+          { label: $t('ui.dateRange.today'), value: [dayjs().startOf('day'), dayjs().endOf('day')] },
+          { label: $t('ui.dateRange.yesterday'), value: [dayjs().subtract(1, 'day').startOf('day'), dayjs().subtract(1, 'day').endOf('day')] },
+          { label: $t('ui.dateRange.thisWeek'), value: [dayjs().startOf('week'), dayjs().endOf('week')] },
+          { label: $t('ui.dateRange.lastWeek'), value: [dayjs().subtract(1, 'week').startOf('week'), dayjs().subtract(1, 'week').endOf('week')] },
+          { label: $t('ui.dateRange.thisMonth'), value: [dayjs().startOf('month'), dayjs().endOf('month')] },
+          { label: $t('ui.dateRange.lastMonth'), value: [dayjs().subtract(1, 'month').startOf('month'), dayjs().subtract(1, 'month').endOf('month')] },
+        ],
+      },
+    },
   ],
 };
 
@@ -96,10 +116,19 @@ const gridOptions: VxeGridProps<StockPicking> = {
   proxyConfig: {
     ajax: {
       query: async ({ page }, formValues) => {
+        const { createdAt, ...rest } = formValues;
         return await fetchListStockPickings(
           new PaginationQuery({
             paging: { page: page.currentPage, pageSize: page.pageSize },
-            formValues,
+            formValues: {
+              ...rest,
+              ...(createdAt?.length === 2
+                ? {
+                    created_at__gte: dayjs(createdAt[0]).startOf('day').format('YYYY-MM-DD HH:mm:ss'),
+                    created_at__lte: dayjs(createdAt[1]).endOf('day').format('YYYY-MM-DD HH:mm:ss'),
+                  }
+                : {}),
+            },
           }),
         );
       },
@@ -130,7 +159,7 @@ const gridOptions: VxeGridProps<StockPicking> = {
       field: 'action',
       fixed: 'right',
       slots: { default: 'action' },
-      width: 120,
+      width: 240,
     },
   ],
 };
@@ -230,6 +259,45 @@ async function handleConfirmPicking(row: any) {
 }
 
 // 行级打印：先拉完整拣货单（列表行不含 moves）再打印。
+function buildActions(row: any): TableAction[] {
+  return [
+    {
+      key: 'confirm',
+      label: $t('page.stockPicking.button.confirm'),
+      icon: h(LucideCheck),
+      success: true,
+      hidden: row.derivedState !== 'DRAFT',
+      onClick: (r) => handleConfirmPicking(r),
+    },
+    {
+      key: 'validate',
+      label: $t('page.stockPicking.button.validate'),
+      icon: h(LucideCheck),
+      success: true,
+      hidden: row.derivedState !== 'CONFIRMED',
+      onClick: (r) => handleValidatePicking(r),
+    },
+    {
+      key: 'print',
+      label: $t('page.purchaseOrder.button.print'),
+      icon: h(LucidePrinter),
+      onClick: (r) => handlePrintPicking(r),
+    },
+    {
+      key: 'delete',
+      label: $t('common.delete'),
+      icon: h(LucideTrash2),
+      danger: true,
+      confirm: {
+        title: $t('ui.text.do_you_want_delete', {
+          moduleName: $t('page.stockPicking.moduleName'),
+        }),
+      },
+      onClick: (r) => handleDelete(r),
+    },
+  ];
+}
+
 async function handlePrintPicking(row: any) {
   try {
     await printStockPickingById(row.id);
@@ -286,42 +354,7 @@ async function handleValidatePicking(row: any) {
         </a-tag>
       </template>
       <template #action="{ row }">
-        <a-button
-          v-if="row.derivedState === 'DRAFT'"
-          class="mr-1"
-          size="small"
-          type="link"
-          @click="handleConfirmPicking(row)"
-        >
-          {{ $t('page.stockPicking.button.confirm') }}
-        </a-button>
-        <a-button
-          v-else-if="row.derivedState === 'CONFIRMED'"
-          class="mr-1"
-          size="small"
-          type="link"
-          @click="handleValidatePicking(row)"
-        >
-          {{ $t('page.stockPicking.button.validate') }}
-        </a-button>
-        <a-button
-          type="link"
-          :icon="h(LucidePrinter)"
-          :title="$t('page.purchaseOrder.button.print')"
-          @click="handlePrintPicking(row)"
-        />
-        <a-popconfirm
-          :cancel-text="$t('ui.button.cancel')"
-          :ok-text="$t('ui.button.ok')"
-          :title="
-            $t('ui.text.do_you_want_delete', {
-              moduleName: $t('page.stockPicking.moduleName'),
-            })
-          "
-          @confirm="handleDelete(row)"
-        >
-          <a-button danger type="link" :icon="h(LucideTrash2)" />
-        </a-popconfirm>
+        <TableActions :row="row" :actions="buildActions(row)" />
       </template>
     </Grid>
     <Drawer />

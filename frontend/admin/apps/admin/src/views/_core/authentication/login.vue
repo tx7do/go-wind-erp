@@ -12,11 +12,23 @@ import { useAuthStore } from '#/stores';
 defineOptions({ name: 'Login' });
 
 const authStore = useAuthStore();
+const authLoginRef = ref<InstanceType<typeof AuthenticationLogin>>();
 
-// 验证码状态
+// 渐进式验证码（自 go-wind-admin 基座同步）：初始不要求验证码，后端对同一
+// ip+用户名失败达阈值后的登录投递 CAPTCHA_REQUIRED reason，收到才亮验证码
+// 输入与图片（图片拉取也随之懒加载）。
+const captchaRequired = ref(false);
 const captchaId = ref('');
 const captchaImage = ref('');
 const captchaLoading = ref(false);
+
+// 登录模式：默认平台登录（避免选填租户框干扰心智与浏览器自动填充）
+const loginMode = ref<'platform' | 'tenant'>('platform');
+
+function handleModeChange(mode: 'platform' | 'tenant') {
+  if (loginMode.value === mode) return;
+  loginMode.value = mode;
+}
 
 async function refreshCaptcha() {
   captchaLoading.value = true;
@@ -24,7 +36,8 @@ async function refreshCaptcha() {
     const resp = await fetchGenerateCaptcha();
     captchaId.value = resp.captchaId ?? '';
     captchaImage.value = resp.imageBase64 ?? '';
-  } catch {
+  } catch (error) {
+    console.error('Failed to refresh captcha:', error);
     // 验证码获取失败不阻断页面
   } finally {
     captchaLoading.value = false;
@@ -32,20 +45,16 @@ async function refreshCaptcha() {
 }
 
 onMounted(() => {
-  refreshCaptcha();
-});
-
-async function handleSubmit(values: Record<string, any>) {
-  const result = await authStore.authLogin({
-    ...values,
-    captchaId: captchaId.value,
-  });
-  // 登录失败时刷新验证码
-  if (!result?.userInfo) {
+  // 切换为垂直表单布局：标签紧贴输入框上方（对齐 go-wind-admin），
+  // 避免 AuthenticationLogin 默认 horizontal 布局给 label 固定宽度挤成两行。
+  authLoginRef.value?.getFormApi()?.setState({ layout: 'vertical' });
+  if (captchaRequired.value) {
     refreshCaptcha();
   }
-}
+});
 
+// 验证码图片渲染函数（响应式读取 captchaImage / captchaLoading）
+// 作为函数式组件传入 suffix，由 VbenRenderContent 通过 h() 渲染
 const renderCaptchaImage = () =>
   h(
     'div',
@@ -100,59 +109,208 @@ const renderCaptchaImage = () =>
 
 const formSchema = computed((): VbenFormSchema[] => {
   return [
-    {
-      component: 'VbenInput',
-      componentProps: {
-        placeholder: $t('authentication.tenantCode'),
-      },
-      fieldName: 'tenant_code',
-      label: $t('authentication.tenantCode'),
-      rules: z.optional(z.string()),
-    },
+    ...(loginMode.value === 'tenant'
+      ? [
+          {
+            component: 'VbenInput',
+            componentProps: {
+              placeholder: $t('page.auth.tenantCodePlaceholder'),
+              autocomplete: 'organization',
+              class: 'h-11 rounded-lg',
+            },
+            fieldName: 'tenant_code',
+            hideLabel: false,
+            label: $t('authentication.tenantCode'),
+            rules: z
+              .string()
+              .min(1, { message: $t('page.auth.tenantCodeRequired') }),
+          },
+        ]
+      : []),
     {
       component: 'VbenInput',
       componentProps: {
         placeholder: $t('authentication.usernameTip'),
         autocomplete: 'username',
+        class: 'h-11 rounded-lg',
       },
       fieldName: 'username',
-      label: $t('authentication.username'),
+      hideLabel: false,
+      label: $t('page.auth.usernameLabel'),
       rules: z.string().min(1, { message: $t('authentication.usernameTip') }),
     },
     {
       component: 'VbenInputPassword',
       componentProps: {
         placeholder: $t('authentication.password'),
+        autocomplete: 'current-password',
+        class: 'h-11 rounded-lg',
       },
       fieldName: 'password',
+      hideLabel: false,
       label: $t('authentication.password'),
       rules: z.string().min(1, { message: $t('authentication.passwordTip') }),
     },
-    {
-      component: 'VbenInput',
-      componentProps: {
-        placeholder: $t('authentication.captchaTip'),
-        autocomplete: 'off',
-        class: 'w-auto flex-1 min-w-0',
-      },
-      fieldName: 'captchaValue',
-      label: $t('authentication.captcha'),
-      rules: z.string().min(1, { message: $t('authentication.captchaTip') }),
-      suffix: renderCaptchaImage,
-    },
+    // 渐进式验证码：未触发要求时字段不渲染（form-api 对被删字段显式
+    // 清值，重新点亮时输入框/校验干净回归）。
+    ...(captchaRequired.value
+      ? [
+          {
+            component: 'VbenInput',
+            componentProps: {
+              placeholder: $t('authentication.captchaTip'),
+              autocomplete: 'off',
+              class: 'w-auto flex-1 min-w-0',
+            },
+            fieldName: 'captchaValue',
+            label: $t('authentication.captcha'),
+            rules: z
+              .string()
+              .min(1, { message: $t('authentication.captchaTip') }),
+            suffix: renderCaptchaImage,
+          },
+        ]
+      : []),
   ];
 });
+
+// 包装 authLogin：提交时把 captchaId 一并传入，平台模式不传 tenant_code
+async function handleSubmit(values: Record<string, any>) {
+  const result = await authStore.authLogin({
+    ...values,
+    tenant_code:
+      loginMode.value === 'tenant' ? values.tenant_code?.trim() : undefined,
+    captchaId: captchaRequired.value ? captchaId.value : undefined,
+  });
+  // 渐进式验证码：后端要求验证码（CAPTCHA_REQUIRED）时点亮输入与图片；
+  // 已处于要求态的失败则刷新图片。
+  if (result?.captchaRequired && !captchaRequired.value) {
+    captchaRequired.value = true;
+    refreshCaptcha();
+    return;
+  }
+  if (!result?.userInfo) {
+    if (captchaRequired.value) {
+      refreshCaptcha();
+    }
+  }
+}
 </script>
 
 <template>
-  <AuthenticationLogin
-    :form-schema="formSchema"
-    :loading="authStore.loginLoading"
-    :show-code-login="false"
-    :show-forget-password="false"
-    :show-qrcode-login="false"
-    :show-register="true"
-    :show-third-party-login="false"
-    @submit="handleSubmit"
-  />
+  <!-- 对齐 go-wind-admin：标题与表单统一收进 24px 圆角认证大面板 -->
+  <div>
+    <div
+      class="login-card rounded-3xl border border-[#e5eaf2] bg-white p-8 shadow-[0_8px_30px_rgba(15,23,42,0.06)] sm:p-9 dark:border-[#1e2d45] dark:bg-[#0f1726] dark:shadow-[0_24px_64px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.05)]"
+    >
+      <div class="mb-6">
+        <h2
+          class="text-foreground mb-1.5 text-[28px] font-bold leading-tight tracking-[-0.4px]"
+        >
+          {{ $t('authentication.welcomeBack') }}
+        </h2>
+        <p class="text-muted-foreground text-[14px] leading-relaxed">
+          {{ $t('authentication.loginSubtitle') }}
+        </p>
+      </div>
+
+      <!-- 平台登录 / 租户登录 分段切换（去双线框：深凹槽无边 + 单层通透白α微边滑块） -->
+      <div
+        class="login-mode-switch mb-6 grid grid-cols-2 rounded-[10px] border border-[#e5eaf2] bg-[#f1f5f9] p-[3px] dark:border-transparent dark:bg-[#0b1220]"
+        role="tablist"
+      >
+        <button
+          type="button"
+          role="tab"
+          :aria-selected="loginMode === 'platform'"
+          :class="
+            loginMode === 'platform'
+              ? 'is-active border border-[#e2e8f0] bg-white text-[#0f172a] shadow-[0_1px_2px_rgba(15,23,42,0.06)] dark:border-white/10 dark:text-[#f8fafc]'
+              : 'border border-transparent bg-transparent text-[#64748b] hover:text-[#0f172a] dark:text-[#7c8ea8] dark:hover:text-[#cbd5e1]'
+          "
+          class="min-h-[34px] cursor-pointer rounded-[7px] text-[13px] font-medium leading-[32px] transition-all duration-150"
+          @click="handleModeChange('platform')"
+        >
+          {{ $t('page.auth.platformLogin') }}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          :aria-selected="loginMode === 'tenant'"
+          :class="
+            loginMode === 'tenant'
+              ? 'is-active border border-[#e2e8f0] bg-white text-[#0f172a] shadow-[0_1px_2px_rgba(15,23,42,0.06)] dark:border-white/10 dark:text-[#f8fafc]'
+              : 'border border-transparent bg-transparent text-[#64748b] hover:text-[#0f172a] dark:text-[#7c8ea8] dark:hover:text-[#cbd5e1]'
+          "
+          class="min-h-[34px] cursor-pointer rounded-[7px] text-[13px] font-medium leading-[32px] transition-all duration-150"
+          @click="handleModeChange('tenant')"
+        >
+          {{ $t('page.auth.tenantLogin') }}
+        </button>
+      </div>
+
+      <AuthenticationLogin
+        ref="authLoginRef"
+        class="login-auth-form"
+        :form-schema="formSchema"
+        :loading="authStore.loginLoading"
+        :show-code-login="false"
+        :show-forget-password="false"
+        :show-qrcode-login="false"
+        :show-register="false"
+        :show-third-party-login="false"
+        @submit="handleSubmit"
+      >
+        <!-- 标题已统一渲染在卡片顶部，置空默认标题块 -->
+        <template #title><span class="hidden"></span></template>
+      </AuthenticationLogin>
+    </div>
+
+    <div class="text-muted-foreground mt-5 text-center text-xs">
+      {{ $t('page.auth.contactAdminHint') }}
+    </div>
+  </div>
 </template>
+
+<style>
+.login-auth-form form label {
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #374151;
+}
+html.dark .login-auth-form form label {
+  color: #e2e8f0;
+}
+html.dark .login-mode-switch .is-active {
+  background-color: #1b2940;
+  box-shadow: none;
+}
+html.dark .login-auth-form input.border-input {
+  background-color: #131e31 !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  color: #f8fafc !important;
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    background-color 0.18s ease;
+}
+html.dark .login-auth-form input.border-input::placeholder {
+  color: #6b7f99 !important;
+}
+html.dark .login-auth-form input.border-input:not(:focus):hover {
+  border-color: rgba(255, 255, 255, 0.18) !important;
+  background-color: #16233a !important;
+}
+html.dark .login-auth-form input.border-input:focus {
+  border-color: #006be6 !important;
+  background-color: #16233a !important;
+  box-shadow: 0 0 0 3px rgba(0, 107, 230, 0.2) !important;
+}
+.login-auth-form button[aria-label='login'] {
+  height: 44px;
+  border-radius: 8px;
+  font-weight: 600;
+  box-shadow: 0 4px 14px rgba(0, 107, 230, 0.35);
+}
+</style>

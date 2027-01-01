@@ -200,6 +200,14 @@
     "json_serialize_error": "JSON serialization error",
     "unknown_error": "Unknown error"
   },
+  "search": {
+    "addCondition": "Filters",
+    "removeCondition": "Remove filter",
+    "manageConditions": "Customize filters",
+    "restoreDefault": "Reset default",
+    "min": "Min",
+    "max": "Max"
+  },
   "dateRange": {
     "start": "Start Time",
     "end": "End Time",

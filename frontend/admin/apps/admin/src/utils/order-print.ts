@@ -116,16 +116,23 @@ function formatDateTime(iso: null | string | undefined): string {
 }
 
 function buildOrderDocHtml(p: OrderDocParams): string {
+  const printTime = formatDateTime(new Date().toISOString());
   const infoHtml = p.infoRows
     .map(
       (row) =>
         `<tr>${row
-          .map((f) => `<td>${escapeHtml(f.label)}：${escapeHtml(f.value)}</td>`)
+          .map(
+            (f) =>
+              `<td><span class="lbl">${escapeHtml(f.label)}：</span><span class="val">${escapeHtml(f.value)}</span></td>`,
+          )
           .join('')}</tr>`,
     )
     .join('');
   const headHtml = p.itemColumns
-    .map((c) => `<th>${escapeHtml(c)}</th>`)
+    .map((c, i) => {
+      const cls = p.numericCols.includes(i) ? ' class="num"' : '';
+      return `<th${cls}>${escapeHtml(c)}</th>`;
+    })
     .join('');
   const bodyHtml = p.itemRows
     .map(
@@ -139,24 +146,40 @@ function buildOrderDocHtml(p: OrderDocParams): string {
     )
     .join('');
   const signHtml = p.signLabels
-    .map((l) => `<td>${escapeHtml(l)}：</td>`)
+    .map((l) => `<td>${escapeHtml(l)}：<span class="sign-line"></span></td>`)
     .join('');
 
   return `
 <div class="doc">
-  <h1 class="doc-title">${escapeHtml(p.title)}</h1>
-  <div class="doc-sub">${escapeHtml($t('page.doc.docNumber'))}：${escapeHtml(p.docNumber)}　·　${escapeHtml($t('page.doc.printTime'))}：${formatDateTime(new Date().toISOString())}</div>
-  <table class="doc-info">${infoHtml}</table>
-  <table class="doc-items">
-    <thead><tr>${headHtml}</tr></thead>
-    <tbody>${bodyHtml}</tbody>
-  </table>
-  <div class="doc-total">
-    <span>${escapeHtml($t('page.doc.totalUpper'))}：${escapeHtml(p.totalUpper)}</span>
-    <span class="amount">¥ ${escapeHtml(centsToYuan(p.totalAmount))}</span>
+  <div class="doc-body">
+    <div class="doc-header">
+      <div>
+        <div class="doc-brand">GOWIND ERP</div>
+        <h1 class="doc-title">${escapeHtml(p.title)}</h1>
+      </div>
+      <div class="doc-meta">
+        <div>${escapeHtml($t('page.doc.docNumber'))}：<strong>${escapeHtml(p.docNumber)}</strong></div>
+        <div>${escapeHtml($t('page.doc.printTime'))}：${printTime}</div>
+      </div>
+    </div>
+    <div class="doc-info-wrap">
+      <table class="doc-info">${infoHtml}</table>
+    </div>
+    <table class="doc-items">
+      <thead><tr>${headHtml}</tr></thead>
+      <tbody>${bodyHtml}</tbody>
+    </table>
+    <div class="doc-total">
+      <span class="upper">${escapeHtml($t('page.doc.totalUpper'))}：<strong>${escapeHtml(p.totalUpper)}</strong></span>
+      <span class="amount">¥ ${escapeHtml(centsToYuan(p.totalAmount))}</span>
+    </div>
+    ${p.remark ? `<div class="doc-remark">${escapeHtml($t('page.doc.remark'))}：${escapeHtml(p.remark)}</div>` : ''}
+    <table class="doc-sign"><tr>${signHtml}</tr></table>
   </div>
-  ${p.remark ? `<div class="doc-remark">${escapeHtml($t('page.doc.remark'))}：${escapeHtml(p.remark)}</div>` : ''}
-  <table class="doc-sign"><tr>${signHtml}</tr></table>
+  <div class="doc-footer">
+    <span>GoWind ERP · ${escapeHtml(p.title)}</span>
+    <span>${escapeHtml(p.docNumber)} · ${printTime}</span>
+  </div>
 </div>`;
 }
 

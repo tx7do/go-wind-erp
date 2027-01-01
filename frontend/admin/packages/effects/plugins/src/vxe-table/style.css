@@ -1,4 +1,5 @@
-:root .vxe-grid {
+:root .vxe-grid,
+:root .vxe-table {
   --vxe-ui-font-color: hsl(var(--foreground));
   --vxe-ui-font-primary-color: hsl(var(--primary));
 
@@ -58,7 +59,8 @@
 }
 
 /* 浅色表格去灰提亮（docs/design-language.md §4）：斑马纹极淡冷瓷白 #FAFCFF，行 hover 6% 主色微光（不透明合成，避免半透明叠加透底） */
-html:not(.dark) .vxe-grid {
+html:not(.dark) .vxe-grid,
+html:not(.dark) .vxe-table {
   --vxe-ui-table-row-striped-background-color: #fafcff;
   --vxe-ui-table-row-hover-background-color: color-mix(in srgb, hsl(var(--primary)) 6%, #ffffff);
   --vxe-ui-table-row-hover-striped-background-color: color-mix(in srgb, hsl(var(--primary)) 6%, #ffffff);
@@ -66,7 +68,8 @@ html:not(.dark) .vxe-grid {
 
 /* 暗色表格配色对齐设计语言规范 §2.3/§4：
    表头独立次级色 #1F2937、行 hover 用主色 11% 不透明合成、斑马纹 white 3% 不透明合成。 */
-.dark .vxe-grid {
+.dark .vxe-grid,
+.dark .vxe-table {
   --vxe-ui-table-header-background-color: #1f2937;
   --vxe-ui-table-header-font-color: #e5eaf3;
   --vxe-ui-table-row-striped-background-color: color-mix(in srgb, #ffffff 3%, #111827);

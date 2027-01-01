@@ -10,5 +10,13 @@
   "refresh": "刷新",
   "loadingMenu": "加载菜单中",
   "query": "查询",
-  "search": "搜索"
+  "search": "搜索",
+  "language": "语言",
+  "download": "下载",
+  "fullscreen": "全屏",
+  "columnSetting": "列设置",
+  "save": "保存",
+  "edit": "编辑",
+  "copy": "复制",
+  "delete": "删除"
 }

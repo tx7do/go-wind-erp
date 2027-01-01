@@ -1,11 +1,13 @@
 <script lang="ts" setup>
 import type { VxeGridProps } from '#/adapter/vxe-table';
 
-import { computed, ref } from 'vue';
+import { computed, h, ref } from 'vue';
 
 import { useVbenDrawer } from '@vben/common-ui';
+import { LucideCheck, LucideFilePenLine, LucideX } from '@vben/icons';
 import { useFormCloseGuard } from '#/composables/use-form-close-guard';
 import { $t } from '@vben/locales';
+import TableActions, { type TableAction } from '#/components/TableActions.vue';
 
 import { notification } from 'ant-design-vue';
 
@@ -23,6 +25,34 @@ import {
 import { useDictViewStore } from '#/views/app/system/dict/dict-view.state';
 
 const dictViewStore = useDictViewStore();
+
+function buildActions(row: any): TableAction[] {
+  if (hasEditStatus(row)) {
+    return [
+      {
+        key: 'save',
+        label: $t('ui.button.save'),
+        icon: h(LucideCheck),
+        success: true,
+        onClick: (r) => saveRowEvent(r),
+      },
+      {
+        key: 'cancel',
+        label: $t('ui.button.cancel'),
+        icon: h(LucideX),
+        onClick: (r) => cancelRowEvent(r),
+      },
+    ];
+  }
+  return [
+    {
+      key: 'edit',
+      label: $t('ui.button.edit'),
+      icon: h(LucideFilePenLine),
+      onClick: (r) => editRowEvent(r),
+    },
+  ];
+}
 
 const data = ref();
 
@@ -196,7 +226,7 @@ const gridOptions: VxeGridProps<DictEntryI18n> = {
       field: 'action',
       fixed: 'right',
       slots: { default: 'action' },
-      width: 140,
+      width: 200,
     },
   ],
 };
@@ -348,19 +378,7 @@ const cancelRowEvent = (_row: DictEntryI18n) => {
     <BaseForm class="mx-0" />
     <Grid>
       <template #action="{ row }">
-        <template v-if="hasEditStatus(row)">
-          <a-button type="link" @click="saveRowEvent(row)">
-            {{ $t('ui.button.save') }}
-          </a-button>
-          <a-button type="link" @click="cancelRowEvent(row)">
-            {{ $t('ui.button.cancel') }}
-          </a-button>
-        </template>
-        <template v-else>
-          <a-button type="link" @click="editRowEvent(row)">
-            {{ $t('ui.button.edit') }}
-          </a-button>
-        </template>
+        <TableActions :row="row" :actions="buildActions(row)" />
       </template>
     </Grid>
   </Drawer>

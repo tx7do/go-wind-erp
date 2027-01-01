@@ -18,8 +18,32 @@ import {
   type productservicev1_Product as Product,
 } from '#/api';
 import { $t } from '#/locales';
+import TableActions, { type TableAction } from '#/components/TableActions.vue';
 
 import ProductDrawer from './product-drawer.vue';
+
+function buildActions(row: Product): TableAction[] {
+  return [
+    {
+      key: 'edit',
+      label: $t('common.edit'),
+      icon: h(LucideFilePenLine),
+      onClick: (r) => handleEdit(r),
+    },
+    {
+      key: 'delete',
+      label: $t('common.delete'),
+      icon: h(LucideTrash2),
+      danger: true,
+      confirm: {
+        title: $t('ui.text.do_you_want_delete', {
+          moduleName: $t('page.product.moduleName'),
+        }),
+      },
+      onClick: (r) => handleDelete(r),
+    },
+  ];
+}
 
 const formOptions: VbenFormProps = {
   collapsed: false,
@@ -108,7 +132,7 @@ const gridOptions: VxeGridProps<Product> = {
       field: 'action',
       fixed: 'right',
       slots: { default: 'action' },
-      width: 120,
+      width: 200,
     },
   ],
 };
@@ -199,23 +223,7 @@ async function handleEnableChanged(row: any, checked: boolean) {
         />
       </template>
       <template #action="{ row }">
-        <a-button
-          type="link"
-          :icon="h(LucideFilePenLine)"
-          @click.stop="handleEdit(row)"
-        />
-        <a-popconfirm
-          :cancel-text="$t('ui.button.cancel')"
-          :ok-text="$t('ui.button.ok')"
-          :title="
-            $t('ui.text.do_you_want_delete', {
-              moduleName: $t('page.product.moduleName'),
-            })
-          "
-          @confirm="handleDelete(row)"
-        >
-          <a-button danger type="link" :icon="h(LucideTrash2)" />
-        </a-popconfirm>
+        <TableActions :row="row" :actions="buildActions(row)" />
       </template>
     </Grid>
     <Drawer />

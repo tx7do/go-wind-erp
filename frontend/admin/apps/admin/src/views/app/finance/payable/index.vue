@@ -6,6 +6,7 @@ import { h } from 'vue';
 import { Page, useVbenDrawer, type VbenFormProps } from '@vben/common-ui';
 import { LucideFilePenLine, LucideTrash2 } from '@vben/icons';
 
+import dayjs from 'dayjs';
 import { notification } from 'ant-design-vue';
 
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
@@ -20,13 +21,38 @@ import {
   type financeservicev1_Payable as Payable,
 } from '#/api';
 import { $t } from '#/locales';
+import TableActions, { type TableAction } from '#/components/TableActions.vue';
 
 import PayableDrawer from './payable-drawer.vue';
+
+function buildActions(row: Payable): TableAction[] {
+  return [
+    {
+      key: 'edit',
+      label: $t('common.edit'),
+      icon: h(LucideFilePenLine),
+      onClick: (r) => handleDetail(r),
+    },
+    {
+      key: 'delete',
+      label: $t('common.delete'),
+      icon: h(LucideTrash2),
+      danger: true,
+      confirm: {
+        title: $t('ui.text.do_you_want_delete', {
+          moduleName: $t('page.payable.moduleName'),
+        }),
+      },
+      onClick: (r) => handleDelete(r),
+    },
+  ];
+}
 
 const formOptions: VbenFormProps = {
   collapsed: false,
   showCollapseButton: false,
   submitOnEnter: true,
+  wrapperClass: 'grid-cols-1 md:grid-cols-2 lg:grid-cols-4',
   schema: [
     {
       component: 'Input',
@@ -57,6 +83,22 @@ const formOptions: VbenFormProps = {
         showSearch: true,
       },
     },
+    {
+      component: 'RangePicker',
+      fieldName: 'createdAt',
+      label: $t('ui.table.createdAt'),
+      componentProps: {
+        allowClear: true,
+        presets: [
+          { label: $t('ui.dateRange.today'), value: [dayjs().startOf('day'), dayjs().endOf('day')] },
+          { label: $t('ui.dateRange.yesterday'), value: [dayjs().subtract(1, 'day').startOf('day'), dayjs().subtract(1, 'day').endOf('day')] },
+          { label: $t('ui.dateRange.thisWeek'), value: [dayjs().startOf('week'), dayjs().endOf('week')] },
+          { label: $t('ui.dateRange.lastWeek'), value: [dayjs().subtract(1, 'week').startOf('week'), dayjs().subtract(1, 'week').endOf('week')] },
+          { label: $t('ui.dateRange.thisMonth'), value: [dayjs().startOf('month'), dayjs().endOf('month')] },
+          { label: $t('ui.dateRange.lastMonth'), value: [dayjs().subtract(1, 'month').startOf('month'), dayjs().subtract(1, 'month').endOf('month')] },
+        ],
+      },
+    },
   ],
 };
 
@@ -77,10 +119,19 @@ const gridOptions: VxeGridProps<Payable> = {
   proxyConfig: {
     ajax: {
       query: async ({ page }, formValues) => {
+        const { createdAt, ...rest } = formValues;
         return await fetchListPayables(
           new PaginationQuery({
             paging: { page: page.currentPage, pageSize: page.pageSize },
-            formValues,
+            formValues: {
+              ...rest,
+              ...(createdAt?.length === 2
+                ? {
+                    created_at__gte: dayjs(createdAt[0]).startOf('day').format('YYYY-MM-DD HH:mm:ss'),
+                    created_at__lte: dayjs(createdAt[1]).endOf('day').format('YYYY-MM-DD HH:mm:ss'),
+                  }
+                : {}),
+            },
           }),
         );
       },
@@ -118,7 +169,7 @@ const gridOptions: VxeGridProps<Payable> = {
       field: 'action',
       fixed: 'right',
       slots: { default: 'action' },
-      width: 120,
+      width: 200,
     },
   ],
 };
@@ -181,28 +232,7 @@ async function handleDelete(row: any) {
         </a-tag>
       </template>
       <template #action="{ row }">
-        <a-button
-          type="link"
-          :icon="h(LucideFilePenLine)"
-          @click.stop="handleDetail(row)"
-        />
-        <a-popconfirm
-          :cancel-text="$t('ui.button.cancel')"
-          :ok-text="$t('ui.button.ok')"
-          :title="
-            $t('ui.text.do_you_want_delete', {
-              moduleName: $t('page.payable.moduleName'),
-            })
-          "
-          @confirm="handleDelete(row)"
-        >
-          <a-button
-            danger
-            type="link"
-            :icon="h(LucideTrash2)"
-            :disabled="row.status !== 'PENDING' || row.paidAmount > 0"
-          />
-        </a-popconfirm>
+        <TableActions :row="row" :actions="buildActions(row)" />
       </template>
     </Grid>
     <Drawer />

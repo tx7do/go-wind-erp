@@ -10,7 +10,7 @@ const finance: RouteRecordRaw[] = [
     component: BasicLayout,
     redirect: '/finance/payables',
     meta: {
-      order: 1009,
+      order: 1040,
       icon: 'lucide:circle-dollar-sign',
       title: $t('menu.finance.moduleName'),
       keepAlive: true,

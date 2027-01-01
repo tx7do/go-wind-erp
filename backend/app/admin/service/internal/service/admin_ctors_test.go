@@ -53,7 +53,7 @@ func TestAdminServices_ConstructorsAndInit(t *testing.T) {
 	assert.NotNil(t, NewInternalMessageRecipientService(bctx, nil, nil))
 	assert.NotNil(t, NewInternalMessageService(bctx, nil, nil, nil, nil, nil, 0))
 
-	authSvc := NewAuthenticationService(bctx, nil, nil)
+	authSvc := NewAuthenticationService(bctx, nil, nil, nil)
 	assert.NotNil(t, authSvc)
 	_, err := authSvc.WhoAmI(context.Background(), &emptypb.Empty{})
 	assert.Error(t, err)

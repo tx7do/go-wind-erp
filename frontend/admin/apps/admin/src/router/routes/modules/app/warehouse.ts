@@ -10,7 +10,7 @@ const warehouse: RouteRecordRaw[] = [
     component: BasicLayout,
     redirect: '/wms/warehouses',
     meta: {
-      order: 1005,
+      order: 1030,
       icon: 'lucide:warehouse',
       title: $t('menu.wms.moduleName'),
       keepAlive: true,

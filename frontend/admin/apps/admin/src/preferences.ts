@@ -10,5 +10,7 @@ export const overridesPreferences = defineOverridesPreferences({
   app: {
     name: import.meta.env.VITE_APP_TITLE,
     accessMode: import.meta.env.VITE_ROUTER_ACCESS_MODE,
+    // 统一默认头像（橘猫，对齐 go-wind-admin）
+    defaultAvatar: '/default-avatar.png',
   },
 });

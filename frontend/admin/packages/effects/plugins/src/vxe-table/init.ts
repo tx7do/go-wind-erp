@@ -129,3 +129,5 @@ export function setupVbenVxeTable(setupOptions: SetupVxeTable) {
 
   configVxeTable(VxeUI);
 }
+
+export { VxeColumn, VxeTable };

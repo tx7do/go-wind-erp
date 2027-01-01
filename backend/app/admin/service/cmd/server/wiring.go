@@ -53,6 +53,7 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	cleanups = append(cleanups, cleanupRedis)
 
 	captcha := data.NewCaptcha(redisClient)
+	loginRateLimiter := data.NewLoginRateLimiter(ctx, redisClient)
 	minIOClient := data.NewMinIoClient(ctx)
 
 	// ═══════════════════════ 二、服务客户端(internal/data) ═══════════════════════
@@ -139,7 +140,7 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	accountingService := service.NewAccountingService(ctx, accountingServiceClient)
 	billingService := service.NewBillingService(ctx, billingServiceClient)
 	planAdminService := service.NewPlanAdminService(ctx, planAdminServiceClient)
-	authenticationService := service.NewAuthenticationService(ctx, authenticationServiceClient, captcha)
+	authenticationService := service.NewAuthenticationService(ctx, authenticationServiceClient, captcha, loginRateLimiter)
 	loginPolicyService := service.NewLoginPolicyService(ctx, loginPolicyServiceClient)
 	dictTypeService := service.NewDictTypeService(ctx, dictTypeServiceClient)
 	dictEntryService := service.NewDictEntryService(ctx, dictEntryServiceClient)

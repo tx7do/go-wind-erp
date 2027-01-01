@@ -227,7 +227,7 @@ const gridOptions: VxeGridProps<ApiAuditLog> = {
       field: 'action',
       fixed: 'right',
       slots: { default: 'action' },
-      width: 100,
+      width: 180,
     },
   ],
 };

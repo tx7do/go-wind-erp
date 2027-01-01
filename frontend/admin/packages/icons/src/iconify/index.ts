@@ -82,3 +82,14 @@ export const LucideCircleAlert = createIconifyIcon('lucide:circle-alert');
 
 export const LucideSparkles = createIconifyIcon('lucide:sparkles');
 export const LucideWand = createIconifyIcon('lucide:wand');
+
+export const LucideArrowRight = createIconifyIcon('lucide:arrow-right');
+export const LucideBell = createIconifyIcon('lucide:bell');
+export const LucideCheckCircle2 = createIconifyIcon('lucide:check-circle-2');
+export const LucideClipboardCheck = createIconifyIcon('lucide:clipboard-check');
+export const LucideFileBarChart2 = createIconifyIcon('lucide:file-bar-chart-2');
+export const LucidePackageCheck = createIconifyIcon('lucide:package-check');
+export const LucideShoppingBag = createIconifyIcon('lucide:shopping-bag');
+export const LucideShoppingCart = createIconifyIcon('lucide:shopping-cart');
+export const LucideWarehouse = createIconifyIcon('lucide:warehouse');
+export const LucideX = createIconifyIcon('lucide:x');

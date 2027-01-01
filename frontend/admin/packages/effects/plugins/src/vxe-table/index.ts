@@ -1,4 +1,4 @@
-export { setupVbenVxeTable } from './init';
+export { setupVbenVxeTable, VxeColumn, VxeTable } from './init';
 export type { VxeTableGridOptions } from './types';
 export * from './use-vxe-grid';
 

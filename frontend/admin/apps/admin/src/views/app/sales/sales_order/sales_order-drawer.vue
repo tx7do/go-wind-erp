@@ -5,6 +5,7 @@ import { useVbenDrawer, useVbenModal } from '@vben/common-ui';
 import { $t } from '@vben/locales';
 
 import { notification } from 'ant-design-vue';
+import { VxeColumn, VxeTable } from '@vben/plugins/vxe-table';
 
 import type { salesservicev1_SalesOrderItem } from '#/api/generated/admin/service/v1';
 
@@ -147,6 +148,7 @@ const [BaseForm, baseFormApi] = useVbenForm({
 });
 
 const [Drawer, drawerApi] = useVbenDrawer({
+  class: 'w-[760px]',
   onCancel() {
     drawerApi.close();
   },
@@ -249,6 +251,12 @@ const [Drawer, drawerApi] = useVbenDrawer({
         remark: data.value?.row?.remark,
       });
 
+      const canEdit = isCreate.value || isDraft.value;
+      drawerApi.setState({
+        showConfirmButton: canEdit,
+        showCancelButton: canEdit,
+      });
+
       setLoading(false);
     }
   },
@@ -333,22 +341,42 @@ const itemColumns = [
   },
 ];
 
+const readonlyItems = computed(() => data.value?.row?.items ?? []);
+const readonlyTotalAmount = computed(() =>
+  readonlyItems.value.reduce(
+    (sum: number, r: any) => sum + Number(r.amount ?? 0),
+    0,
+  ),
+);
+
 const readonlyItemColumns = [
   { title: $t('page.salesOrder.skuCode'), dataIndex: 'skuCode' },
-  { title: $t('page.salesOrder.quantity'), dataIndex: 'quantity' },
+  {
+    title: $t('page.salesOrder.quantity'),
+    dataIndex: 'quantity',
+    align: 'right' as const,
+  },
   {
     title: $t('page.salesOrder.fulfillQuantity'),
     dataIndex: 'fulfilledQuantity',
+    align: 'right' as const,
   },
   {
     title: $t('page.salesOrder.unitPrice'),
     dataIndex: 'unitPrice',
+    align: 'right' as const,
   },
   {
     title: $t('page.salesOrder.amount'),
     dataIndex: 'amount',
+    align: 'right' as const,
   },
-  { title: $t('ui.table.action'), key: 'op', width: 90 },
+  {
+    title: $t('ui.table.action'),
+    key: 'op',
+    width: 96,
+    align: 'center' as const,
+  },
 ];
 
 function setLoading(loading: boolean) {
@@ -362,7 +390,7 @@ function setLoading(loading: boolean) {
       <BaseForm />
 
       <div>
-        <div class="mb-2 text-sm font-medium">
+        <div class="text-foreground mb-2 text-sm font-medium">
           {{ $t('page.salesOrder.items') }}
         </div>
 
@@ -389,60 +417,159 @@ function setLoading(loading: boolean) {
               {{ $t('page.salesOrder.addItem') }}
             </a-button>
           </div>
-          <a-table
+          <vxe-table
             v-if="items.length > 0"
-            :columns="itemColumns"
-            :data-source="items"
-            :pagination="false"
+            :data="items"
+            :border="false"
             size="small"
-            :row-key="(_r: any, i: number) => i"
           >
-            <template #bodyCell="{ column, record, index }">
-              <template v-if="column.dataIndex === 'unitPrice'">
-                {{ centsToYuan(record.unitPrice) }}
+            <vxe-column
+              field="skuCode"
+              :title="$t('page.salesOrder.skuCode')"
+            />
+            <vxe-column
+              field="quantity"
+              :title="$t('page.salesOrder.quantity')"
+              align="right"
+            />
+            <vxe-column
+              field="unitPrice"
+              :title="$t('page.salesOrder.unitPrice')"
+              align="right"
+            >
+              <template #default="{ row }">
+                <span class="tabular-nums">{{
+                  centsToYuan(row.unitPrice)
+                }}</span>
               </template>
-              <template v-else-if="column.dataIndex === 'amount'">
-                {{ centsToYuan(record.quantity * record.unitPrice) }}
+            </vxe-column>
+            <vxe-column
+              field="amount"
+              :title="$t('page.salesOrder.amount')"
+              align="right"
+            >
+              <template #default="{ row }">
+                <span class="tabular-nums">{{
+                  centsToYuan(row.quantity * row.unitPrice)
+                }}</span>
               </template>
-              <template v-else-if="column.key === 'op'">
-                <a-button danger size="small" @click="removeItem(index)">
+            </vxe-column>
+            <vxe-column
+              :title="$t('ui.table.action')"
+              width="80"
+              align="center"
+            >
+              <template #default="{ rowIndex }">
+                <a-button
+                  danger
+                  type="link"
+                  size="small"
+                  @click="removeItem(rowIndex)"
+                >
                   {{ $t('ui.button.delete') }}
                 </a-button>
               </template>
-            </template>
-          </a-table>
+            </vxe-column>
+          </vxe-table>
         </template>
 
         <template v-else>
-          <a-table
-            :columns="readonlyItemColumns"
-            :data-source="data?.row?.items ?? []"
-            :pagination="false"
-            size="small"
-            row-key="id"
-          >
-            <template #bodyCell="{ column, record }">
-              <template v-if="column.dataIndex === 'unitPrice'">
-                {{ centsToYuan(record.unitPrice) }}
-              </template>
-              <template v-else-if="column.dataIndex === 'amount'">
-                {{ centsToYuan(record.amount) }}
-              </template>
-              <template v-else-if="column.key === 'op'">
-                <a-button
-                  v-if="isReturnable && (record.fulfilledQuantity ?? 0) > 0"
-                  size="small"
-                  @click="handleReturn(record)"
-                >
-                  {{ $t('page.stockPicking.return.salesTitle') }}
-                </a-button>
-              </template>
-            </template>
-          </a-table>
+          <div class="border-border overflow-hidden rounded-lg border">
+            <vxe-table
+              :data="readonlyItems"
+              :border="false"
+              size="small"
+              show-header-overflow
+            >
+              <vxe-column
+                field="skuCode"
+                :title="$t('page.salesOrder.skuCode')"
+                min-width="120"
+              >
+                <template #default="{ row }">
+                  <span class="font-mono text-xs">{{ row.skuCode }}</span>
+                </template>
+              </vxe-column>
+              <vxe-column
+                field="quantity"
+                :title="$t('page.salesOrder.quantity')"
+                align="right"
+                width="84"
+              >
+                <template #default="{ row }">
+                  <span class="tabular-nums">{{ row.quantity }}</span>
+                </template>
+              </vxe-column>
+              <vxe-column
+                field="fulfilledQuantity"
+                :title="$t('page.salesOrder.fulfillQuantity')"
+                align="right"
+                width="96"
+              >
+                <template #default="{ row }">
+                  <span class="tabular-nums">{{ row.fulfilledQuantity }}</span>
+                </template>
+              </vxe-column>
+              <vxe-column
+                field="unitPrice"
+                :title="$t('page.salesOrder.unitPrice')"
+                align="right"
+                width="108"
+              >
+                <template #default="{ row }">
+                  <span class="tabular-nums">{{
+                    centsToYuan(row.unitPrice)
+                  }}</span>
+                </template>
+              </vxe-column>
+              <vxe-column
+                field="amount"
+                :title="$t('page.salesOrder.amount')"
+                align="right"
+                width="108"
+              >
+                <template #default="{ row }">
+                  <span class="font-medium tabular-nums">{{
+                    centsToYuan(row.amount)
+                  }}</span>
+                </template>
+              </vxe-column>
+              <vxe-column
+                :title="$t('ui.table.action')"
+                width="100"
+                align="center"
+              >
+                <template #default="{ row }">
+                  <a-button
+                    v-if="isReturnable && (row.fulfilledQuantity ?? 0) > 0"
+                    type="link"
+                    size="small"
+                    class="!px-1"
+                    @click="handleReturn(row)"
+                  >
+                    {{ $t('page.stockPicking.return.salesTitle') }}
+                  </a-button>
+                </template>
+              </vxe-column>
+            </vxe-table>
+            <div
+              class="border-border bg-muted/30 flex items-center justify-between border-t px-4 py-2.5 text-sm dark:bg-[#161f30]/60"
+            >
+              <span class="text-muted-foreground text-xs">
+                {{ $t('page.salesOrder.itemsCount', { count: readonlyItems.length }) }}
+              </span>
+              <span class="text-foreground font-semibold tabular-nums">
+                {{ $t('page.salesOrder.totalAmountLabel', { amount: centsToYuan(readonlyTotalAmount) }) }}
+              </span>
+            </div>
+          </div>
         </template>
       </div>
 
-      <div v-if="!isCreate" class="flex justify-end gap-2">
+      <div
+        v-if="!isCreate"
+        class="border-border flex items-center justify-end gap-2 border-t pt-4"
+      >
         <a-button :loading="printing" @click="handlePrint">
           {{ $t('page.salesOrder.button.print') }}
         </a-button>

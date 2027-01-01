@@ -10,5 +10,13 @@
   "refresh": "Refresh",
   "loadingMenu": "Loading Menu",
   "query": "Search",
-  "search": "Search"
+  "search": "Search",
+  "language": "Language",
+  "download": "Download",
+  "fullscreen": "Fullscreen",
+  "columnSetting": "Column Settings",
+  "save": "Save",
+  "edit": "Edit",
+  "copy": "Copy",
+  "delete": "Delete"
 }

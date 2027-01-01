@@ -203,6 +203,14 @@
     "json_serialize_error": "JSON序列化错误",
     "unknown_error": "未知错误"
   },
+  "search": {
+    "addCondition": "筛选条件",
+    "removeCondition": "移除此条件",
+    "manageConditions": "自定义筛选条件",
+    "restoreDefault": "恢复默认",
+    "min": "最小值",
+    "max": "最大值"
+  },
   "dateRange": {
     "start": "开始时间",
     "end": "结束时间",

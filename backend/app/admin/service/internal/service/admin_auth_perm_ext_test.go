@@ -45,7 +45,7 @@ func TestAdminAuthenticationService_CaptchaAndLogin(t *testing.T) {
 	capCli := captcha.NewCaptcha(rdb, captcha.WithDriverType(captcha.DriverString), captcha.WithExpire(time.Minute), captcha.WithStringCount(4))
 	bctx := bootstrap.NewContextWithParam(context.Background(), &conf.AppInfo{}, &conf.Bootstrap{}, log.DefaultLogger)
 
-	svc := NewAuthenticationService(bctx, fakeAdminAuthnClient{}, capCli)
+	svc := NewAuthenticationService(bctx, fakeAdminAuthnClient{}, capCli, nil)
 	require.NotNil(t, svc)
 
 	// GenerateCaptcha
@@ -61,12 +61,12 @@ func TestAdminAuthenticationService_CaptchaAndLogin(t *testing.T) {
 	_ = vr
 	_ = err
 
-	// verifyLoginCaptcha without header returns false
-	assert.False(t, svc.verifyLoginCaptcha(context.Background()))
+	// verifyLoginCaptcha without rateLimiter fails open (progressive captcha)
+	assert.NoError(t, svc.verifyLoginCaptcha(context.Background(), "127.0.0.1", "0:admin"))
 
 	// verifyLoginCaptcha with nil captchaClient fails open
-	svcNoCap := NewAuthenticationService(bctx, fakeAdminAuthnClient{}, nil)
-	assert.True(t, svcNoCap.verifyLoginCaptcha(context.Background()))
+	svcNoCap := NewAuthenticationService(bctx, fakeAdminAuthnClient{}, nil, nil)
+	assert.NoError(t, svcNoCap.verifyLoginCaptcha(context.Background(), "127.0.0.1", "0:admin"))
 
 	// Login with nil captchaClient succeeds
 	resp, err := svcNoCap.Login(context.Background(), &authenticationV1.LoginRequest{

@@ -10,8 +10,8 @@ const procurement: RouteRecordRaw[] = [
     component: BasicLayout,
     redirect: '/procurement/purchase-orders',
     meta: {
-      order: 1008,
-      icon: 'lucide:truck',
+      order: 1020,
+      icon: 'lucide:shopping-cart',
       title: $t('menu.procurement.moduleName'),
       keepAlive: true,
       authority: ['sys:platform_admin', 'sys:tenant_manager', 'sys:purchaser'],

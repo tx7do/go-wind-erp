@@ -10,7 +10,7 @@ const billing: RouteRecordRaw[] = [
     component: BasicLayout,
     redirect: '/billing/subscription',
     meta: {
-      order: 1006,
+      order: 2050,
       icon: 'lucide:credit-card',
       title: $t('menu.billing.moduleName'),
       keepAlive: true,

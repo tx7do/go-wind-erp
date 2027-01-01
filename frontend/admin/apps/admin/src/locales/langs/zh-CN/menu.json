@@ -18,9 +18,9 @@
   "permission": {
     "moduleName": "权限管理",
     "role": "角色管理",
-    "permission": "权限管理",
+    "permission": "权限编码",
     "menu": "菜单管理",
-    "api": "API管理"
+    "api": "API 管理"
   },
   "opm": {
     "moduleName": "组织人员",
@@ -57,42 +57,42 @@
   "wms": {
     "moduleName": "仓储管理",
     "warehouse": "仓库管理",
-    "stockQuant": "库存量",
-    "stockPicking": "拣货单",
-    "product": "商品管理",
+    "stockQuant": "库存台账",
+    "stockPicking": "出入库单",
+    "product": "商品档案",
     "stockLot": "批次库存"
   },
   "approval": {
     "moduleName": "审批中心",
-    "request": "审批管理",
-    "flow": "审批流配置"
+    "request": "审批申请",
+    "flow": "审批流程"
   },
   "procurement": {
     "moduleName": "采购管理",
-    "purchaseOrder": "采购单",
-    "supplier": "供应商管理"
+    "purchaseOrder": "采购订单",
+    "supplier": "供应商"
   },
   "finance": {
     "moduleName": "财务管理",
     "payable": "应付管理",
     "payment": "付款流水",
-    "aging": "账龄报表",
+    "aging": "应付账龄",
     "receivable": "应收管理",
     "receipt": "收款流水",
     "agingAr": "应收账龄",
     "profit": "利润报表",
-    "trialBalance": "科目余额表",
+    "trialBalance": "科目余额",
     "journal": "凭证查询",
     "statement": "往来对账",
     "salesRanking": "销售排行"
   },
   "sales": {
     "moduleName": "销售管理",
-    "salesOrder": "销售单",
+    "salesOrder": "销售订单",
     "customer": "客户管理"
   },
   "billing": {
-    "moduleName": "订阅与定价",
+    "moduleName": "订阅计费",
     "subscription": "我的订阅",
     "plan": "套餐管理"
   }

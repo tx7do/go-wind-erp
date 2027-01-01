@@ -132,7 +132,7 @@ const gridOptions: VxeGridProps<PermissionGroup> = {
       field: 'action',
       fixed: 'right',
       slots: { default: 'action' },
-      width: 140,
+      width: 200,
     },
   ],
 };

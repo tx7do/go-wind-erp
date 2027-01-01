@@ -46,6 +46,47 @@
       "internalServerError": "Internal Server Error. Something went wrong on our end. Please try again later."
     }
   },
+  "request": {
+    "error": {
+      "networkError": "Network connection error, please check your network settings and try again",
+      "timeout": "Request timeout, please check your network connection and try again",
+      "unknownError": "Request error occurred, please try again later"
+    },
+    "reason": {
+      "INVALID_PASSWORD": "Tenant, username, or password is incorrect. Please try again.",
+      "USER_NOT_FOUND": "Tenant, username, or password is incorrect. Please try again.",
+      "USER_DISABLED": "User has been disabled",
+      "USER_LOCKED": "User has been locked",
+      "TOKEN_EXPIRED": "Token has expired",
+      "UNAUTHORIZED": "Unauthorized, please login",
+      "FORBIDDEN": "Insufficient permissions",
+      "DUPLICATE_ENTRY": "Data already exists",
+      "VALIDATION_FAILED": "Validation failed",
+      "INTERNAL_ERROR": "Internal server error",
+      "BAD_REQUEST": "Bad request",
+      "INVALID_GRANT_TYPE": "Invalid grant type",
+      "INVALID_USERID": "Invalid user ID",
+      "INVALID_TOKEN": "Invalid token",
+      "USER_FREEZE": "User is frozen, please contact administrator",
+      "INCORRECT_APP_SECRET": "Incorrect app secret",
+      "INCORRECT_ACCESS_TOKEN": "Incorrect access token",
+      "INCORRECT_REFRESH_TOKEN": "Incorrect refresh token",
+      "TOKEN_NOT_EXIST": "Token does not exist",
+      "NOT_FOUND": "The requested resource does not exist",
+      "METHOD_NOT_ALLOWED": "Method not allowed",
+      "REQUEST_TIMEOUT": "Request timeout",
+      "CONFLICT": "Request conflict",
+      "TOO_MANY_REQUESTS": "Too many requests",
+      "INTERNAL_SERVER_ERROR": "Internal server error, please try again later",
+      "BAD_GATEWAY": "Bad gateway",
+      "SERVICE_UNAVAILABLE": "Service unavailable",
+      "GATEWAY_TIMEOUT": "Gateway timeout",
+      "INVALID_TENANT": "Tenant, username, or password is incorrect. Please try again.",
+      "CAPTCHA_INVALID": "The captcha is incorrect. Please try again.",
+      "CAPTCHA_REQUIRED": "Please complete the captcha first",
+      "TOO_MANY_ATTEMPTS": "Too many failed attempts. Please try again later."
+    }
+  },
   "widgets": {
     "document": "Document",
     "qa": "Q&A",
@@ -53,6 +94,9 @@
     "logoutTip": "Do you want to logout?",
     "viewAll": "View All Messages",
     "notifications": "Notifications",
+    "inboxTitle": "Inbox",
+    "unreadCount": "{count} unread",
+    "noMessages": "No messages",
     "markAllAsRead": "Make All as Read",
     "clearNotifications": "Clear",
     "checkUpdatesTitle": "New Version Available",

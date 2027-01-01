@@ -19,8 +19,32 @@ import {
   type approvalservicev1_ApprovalRequest as ApprovalRequest,
 } from '#/api';
 import { $t } from '#/locales';
+import TableActions, { type TableAction } from '#/components/TableActions.vue';
 
 import ApprovalDrawer from './approval-drawer.vue';
+
+function buildActions(row: ApprovalRequest): TableAction[] {
+  return [
+    {
+      key: 'edit',
+      label: $t('common.edit'),
+      icon: h(LucideFilePenLine),
+      onClick: (r) => handleReview(r),
+    },
+    {
+      key: 'delete',
+      label: $t('common.delete'),
+      icon: h(LucideTrash2),
+      danger: true,
+      confirm: {
+        title: $t('ui.text.do_you_want_delete', {
+          moduleName: $t('page.approval.moduleName'),
+        }),
+      },
+      onClick: (r) => handleDelete(r),
+    },
+  ];
+}
 
 const formOptions: VbenFormProps = {
   collapsed: false,
@@ -116,7 +140,7 @@ const gridOptions: VxeGridProps<ApprovalRequest> = {
       field: 'action',
       fixed: 'right',
       slots: { default: 'action' },
-      width: 160,
+      width: 200,
     },
   ],
 };
@@ -184,23 +208,7 @@ async function handleDelete(row: any) {
         </a-tag>
       </template>
       <template #action="{ row }">
-        <a-button
-          type="link"
-          :icon="h(LucideFilePenLine)"
-          @click.stop="handleReview(row)"
-        />
-        <a-popconfirm
-          :cancel-text="$t('ui.button.cancel')"
-          :ok-text="$t('ui.button.ok')"
-          :title="
-            $t('ui.text.do_you_want_delete', {
-              moduleName: $t('page.approval.moduleName'),
-            })
-          "
-          @confirm="handleDelete(row)"
-        >
-          <a-button danger type="link" :icon="h(LucideTrash2)" />
-        </a-popconfirm>
+        <TableActions :row="row" :actions="buildActions(row)" />
       </template>
     </Grid>
     <Drawer />

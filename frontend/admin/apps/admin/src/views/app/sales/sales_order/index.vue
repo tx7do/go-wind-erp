@@ -6,6 +6,7 @@ import { h } from 'vue';
 import { Page, useVbenDrawer, type VbenFormProps } from '@vben/common-ui';
 import { LucideFilePenLine, LucidePrinter, LucideTrash2 } from '@vben/icons';
 
+import dayjs from 'dayjs';
 import { notification } from 'ant-design-vue';
 
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
@@ -20,14 +21,46 @@ import {
   type salesservicev1_SalesOrder as SalesOrder,
 } from '#/api';
 import { $t } from '#/locales';
+import TableActions, { type TableAction } from '#/components/TableActions.vue';
 import { printSalesOrderById } from '#/utils/order-print';
 
 import SalesOrderDrawer from './sales_order-drawer.vue';
+
+function buildActions(row: SalesOrder): TableAction[] {
+  return [
+    {
+      key: 'print',
+      label: $t('page.salesOrder.button.print'),
+      icon: h(LucidePrinter),
+      onClick: (r) => handlePrint(r),
+    },
+    {
+      key: 'edit',
+      label: $t('common.edit'),
+      icon: h(LucideFilePenLine),
+      onClick: (r) => handleEdit(r),
+    },
+    {
+      key: 'delete',
+      label: $t('common.delete'),
+      icon: h(LucideTrash2),
+      danger: true,
+      disabled: row.status !== 'DRAFT' && row.status !== 'CANCELLED',
+      confirm: {
+        title: $t('ui.text.do_you_want_delete', {
+          moduleName: $t('page.salesOrder.moduleName'),
+        }),
+      },
+      onClick: (r) => handleDelete(r),
+    },
+  ];
+}
 
 const formOptions: VbenFormProps = {
   collapsed: false,
   showCollapseButton: false,
   submitOnEnter: true,
+  wrapperClass: 'grid-cols-1 md:grid-cols-2 lg:grid-cols-4',
   schema: [
     {
       component: 'Input',
@@ -58,6 +91,22 @@ const formOptions: VbenFormProps = {
         showSearch: true,
       },
     },
+    {
+      component: 'RangePicker',
+      fieldName: 'createdAt',
+      label: $t('ui.table.createdAt'),
+      componentProps: {
+        allowClear: true,
+        presets: [
+          { label: $t('ui.dateRange.today'), value: [dayjs().startOf('day'), dayjs().endOf('day')] },
+          { label: $t('ui.dateRange.yesterday'), value: [dayjs().subtract(1, 'day').startOf('day'), dayjs().subtract(1, 'day').endOf('day')] },
+          { label: $t('ui.dateRange.thisWeek'), value: [dayjs().startOf('week'), dayjs().endOf('week')] },
+          { label: $t('ui.dateRange.lastWeek'), value: [dayjs().subtract(1, 'week').startOf('week'), dayjs().subtract(1, 'week').endOf('week')] },
+          { label: $t('ui.dateRange.thisMonth'), value: [dayjs().startOf('month'), dayjs().endOf('month')] },
+          { label: $t('ui.dateRange.lastMonth'), value: [dayjs().subtract(1, 'month').startOf('month'), dayjs().subtract(1, 'month').endOf('month')] },
+        ],
+      },
+    },
   ],
 };
 
@@ -78,10 +127,19 @@ const gridOptions: VxeGridProps<SalesOrder> = {
   proxyConfig: {
     ajax: {
       query: async ({ page }, formValues) => {
+        const { createdAt, ...rest } = formValues;
         return await fetchListSalesOrders(
           new PaginationQuery({
             paging: { page: page.currentPage, pageSize: page.pageSize },
-            formValues,
+            formValues: {
+              ...rest,
+              ...(createdAt?.length === 2
+                ? {
+                    created_at__gte: dayjs(createdAt[0]).startOf('day').format('YYYY-MM-DD HH:mm:ss'),
+                    created_at__lte: dayjs(createdAt[1]).endOf('day').format('YYYY-MM-DD HH:mm:ss'),
+                  }
+                : {}),
+            },
           }),
         );
       },
@@ -113,7 +171,7 @@ const gridOptions: VxeGridProps<SalesOrder> = {
       field: 'action',
       fixed: 'right',
       slots: { default: 'action' },
-      width: 120,
+      width: 240,
     },
   ],
 };
@@ -187,36 +245,7 @@ async function handleDelete(row: any) {
         </a-tag>
       </template>
       <template #action="{ row }">
-        <a-button
-          type="link"
-          :icon="h(LucidePrinter)"
-          :title="$t('page.salesOrder.button.print')"
-          @click.stop="handlePrint(row)"
-        />
-        <a-button
-          type="link"
-          :icon="h(LucideFilePenLine)"
-          @click.stop="handleEdit(row)"
-        />
-        <a-popconfirm
-          :cancel-text="$t('ui.button.cancel')"
-          :ok-text="$t('ui.button.ok')"
-          :title="
-            $t('ui.text.do_you_want_delete', {
-              moduleName: $t('page.salesOrder.moduleName'),
-            })
-          "
-          @confirm="handleDelete(row)"
-        >
-          <a-button
-            danger
-            type="link"
-            :icon="h(LucideTrash2)"
-            :disabled="
-              row.status !== 'DRAFT' && row.status !== 'CANCELLED'
-            "
-          />
-        </a-popconfirm>
+        <TableActions :row="row" :actions="buildActions(row)" />
       </template>
     </Grid>
     <Drawer />

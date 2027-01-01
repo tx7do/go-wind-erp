@@ -23,6 +23,7 @@ import (
 	auditV1 "go-wind-erp/api/gen/go/audit/service/v1"
 	identityV1 "go-wind-erp/api/gen/go/identity/service/v1"
 
+	"go-wind-erp/pkg/httpcors"
 	"go-wind-erp/pkg/metadata"
 	"go-wind-erp/pkg/middleware/auth"
 	entmiddleware "go-wind-erp/pkg/middleware/ent"
@@ -166,6 +167,10 @@ func NewRestServer(
 	if err != nil {
 		panic(err)
 	}
+
+	// kratos v2.9 的 Filter 是覆盖语义，bootstrap 的 pprof 拦截会覆盖 CORS，
+	// 这里按配置补挂 CORS（预检请求必须在路由/护栏之前响应）。
+	srv.Handler = httpcors.Wrap(cfg, srv.Handler)
 
 	// 全站请求体护栏包在最外层（CORS/pprof 过滤器与路由都在其内层），
 	// 使 401/413 的判定发生在任何 body 读取之前。

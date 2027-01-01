@@ -23,11 +23,41 @@ import {
   userStatusToName,
 } from '#/api';
 import { $t } from '#/locales';
+import TableActions, { type TableAction } from '#/components/TableActions.vue';
 import { router } from '#/router';
 import { getRandomColor } from '#/utils/color';
 import { useUserViewStore } from '#/views/app/opm/user/user-view.state';
 
 import UserDrawer from './user-drawer.vue';
+
+function buildActions(row: User): TableAction[] {
+  return [
+    {
+      key: 'detail',
+      label: $t('ui.button.view', { moduleName: '' }).trim(),
+      icon: h(LucideInfo),
+      onClick: (r) => handleDetail(r),
+    },
+    {
+      key: 'edit',
+      label: $t('common.edit'),
+      icon: h(LucideFilePenLine),
+      onClick: (r) => handleEdit(r),
+    },
+    {
+      key: 'delete',
+      label: $t('common.delete'),
+      icon: h(LucideTrash2),
+      danger: true,
+      confirm: {
+        title: $t('ui.text.do_you_want_delete', {
+          moduleName: $t('page.user.moduleName'),
+        }),
+      },
+      onClick: (r) => handleDelete(r),
+    },
+  ];
+}
 
 const userViewStore = useUserViewStore();
 
@@ -239,7 +269,7 @@ const gridOptions: VxeGridProps<User> = {
       field: 'action',
       fixed: 'right',
       slots: { default: 'action' },
-      width: 120,
+      width: 240,
     },
   ],
 };
@@ -393,29 +423,7 @@ watch(
       </div>
     </template>
     <template #action="{ row }">
-      <a-button
-        type="link"
-        :icon="h(LucideInfo)"
-        @click.stop="handleDetail(row)"
-      />
-
-      <a-button
-        type="link"
-        :icon="h(LucideFilePenLine)"
-        @click.stop="handleEdit(row)"
-      />
-      <a-popconfirm
-        :cancel-text="$t('ui.button.cancel')"
-        :ok-text="$t('ui.button.ok')"
-        :title="
-          $t('ui.text.do_you_want_delete', {
-            moduleName: $t('page.user.moduleName'),
-          })
-        "
-        @confirm="handleDelete(row)"
-      >
-        <a-button danger type="link" :icon="h(LucideTrash2)" />
-      </a-popconfirm>
+      <TableActions :row="row" :actions="buildActions(row)" />
     </template>
   </Grid>
   <Drawer />
