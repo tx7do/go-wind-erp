@@ -141,7 +141,7 @@ func (r *SalesOrderRepo) Create(ctx context.Context, req *salesV1.CreateSalesOrd
 		return nil, salesV1.ErrorBadRequest("invalid parameter")
 	}
 
-	soNumber := "SO" + fmt.Sprintf("%d", time.Now().UnixMilli())
+	soNumber := nextDocNumber("SO")
 
 	builder := r.entClient.Client().SalesOrder.Create().
 		SetNillableTenantID(req.Data.TenantId).
@@ -153,6 +153,10 @@ func (r *SalesOrderRepo) Create(ctx context.Context, req *salesV1.CreateSalesOrd
 		SetNillableRemark(req.Data.Remark).
 		SetNillableCreatedBy(req.Data.CreatedBy).
 		SetCreatedAt(time.Now())
+
+	if callerUserID, hasUser := viewerUserIDFromContext(ctx); hasUser {
+		builder.SetCreatedBy(callerUserID)
+	}
 
 	if req.Data.Id != nil {
 		builder.SetID(req.GetData().GetId())

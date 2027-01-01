@@ -81,6 +81,21 @@ export const httpMethodTagTypeMap: Record<
   OPTIONS: 'info',
 };
 
+// HTTP 方法对应的 antd Tag 预设色（对齐 go-wind-admin 基座）
+export const httpMethodTagColorMap: Record<string, string> = {
+  GET: 'green',
+  POST: 'blue',
+  PUT: 'orange',
+  DELETE: 'red',
+  PATCH: 'purple',
+  HEAD: 'cyan',
+  OPTIONS: 'default',
+};
+
+export function httpMethodTagColor(method: string | undefined): string {
+  return httpMethodTagColorMap[(method || '').toUpperCase()] || 'default';
+}
+
 export const statusList = computed(() => [
   { value: 'ON', label: $t('enum.status.ON') },
   { value: 'OFF', label: $t('enum.status.OFF') },

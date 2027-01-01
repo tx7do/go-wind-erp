@@ -141,7 +141,7 @@ func (r *PurchaseOrderRepo) Create(ctx context.Context, req *procurementV1.Creat
 		return nil, procurementV1.ErrorBadRequest("invalid parameter")
 	}
 
-	poNumber := "PO" + fmt.Sprintf("%d", time.Now().UnixMilli())
+	poNumber := nextDocNumber("PO")
 
 	builder := r.entClient.Client().PurchaseOrder.Create().
 		SetNillableTenantID(req.Data.TenantId).
@@ -153,6 +153,10 @@ func (r *PurchaseOrderRepo) Create(ctx context.Context, req *procurementV1.Creat
 		SetNillableRemark(req.Data.Remark).
 		SetNillableCreatedBy(req.Data.CreatedBy).
 		SetCreatedAt(time.Now())
+
+	if callerUserID, hasUser := viewerUserIDFromContext(ctx); hasUser {
+		builder.SetCreatedBy(callerUserID)
+	}
 
 	if req.Data.Id != nil {
 		builder.SetID(req.GetData().GetId())

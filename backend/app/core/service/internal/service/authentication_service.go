@@ -369,14 +369,8 @@ func (s *AuthenticationService) RegisterUser(ctx context.Context, req *authentic
 		}
 	}
 
-	// 用户和凭证创建必须在同一事务中，避免凭证创建失败时产生孤立用户行
-	tx, err := s.userRepo.BeginTx(ctx)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { s.userRepo.FinishTx(tx, err) }()
-
 	// 查找租户的管理员角色，分配给新注册用户（否则用户无角色将无法登录）
+	// 必须在开启事务前查询，避免在事务内用非事务连接导致连接池死锁。
 	var roleID *int64
 	if tenantId != nil {
 		tenantRole, roleErr := s.roleRepo.GetTenantRoleByCode(ctx, *tenantId, constants.TenantAdminRoleCode)
@@ -386,6 +380,13 @@ func (s *AuthenticationService) RegisterUser(ctx context.Context, req *authentic
 			roleID = tenantRole.Id
 		}
 	}
+
+	// 用户和凭证创建必须在同一事务中，避免凭证创建失败时产生孤立用户行
+	tx, err := s.userRepo.BeginTx(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { s.userRepo.FinishTx(tx, err) }()
 
 	user, err := s.userRepo.CreateWithTx(ctx, tx, &identityV1.User{
 		TenantId: tenantId,

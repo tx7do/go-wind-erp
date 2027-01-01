@@ -36,7 +36,7 @@ const { authPanelCenter, authPanelLeft, authPanelRight, isDark } =
 
 <template>
   <div
-    :class="[isDark]"
+    :class="{ dark: isDark }"
     class="flex min-h-full flex-1 select-none overflow-x-hidden"
   >
     <template v-if="toolbar">
@@ -90,7 +90,7 @@ const { authPanelCenter, authPanelLeft, authPanelRight, isDark } =
           <div class="text-1xl text-foreground mt-6 font-sans lg:text-2xl">
             {{ pageTitle }}
           </div>
-          <div class="dark:text-muted-foreground mt-2">
+          <div class="text-muted-foreground mt-2">
             {{ pageDescription }}
           </div>
         </div>
@@ -114,10 +114,10 @@ const { authPanelCenter, authPanelLeft, authPanelRight, isDark } =
       </AuthenticationFormView>
     </div>
 
-    <!-- 右侧认证面板 -->
+    <!-- 右侧认证面板（56:44 布局，对齐 design-language.md §4） -->
     <AuthenticationFormView
       v-if="authPanelRight"
-      class="min-h-full w-[34%] flex-1"
+      class="min-h-full w-full lg:w-[44%] lg:min-w-[480px]"
     >
       <template v-if="copyright" #copyright>
         <slot name="copyright">
@@ -151,6 +151,10 @@ const { authPanelCenter, authPanelLeft, authPanelRight, isDark } =
       #07070915 64%
     );
     filter: blur(100px);
+  }
+
+  :deep(input::placeholder) {
+    color: hsl(var(--muted-foreground));
   }
 }
 </style>

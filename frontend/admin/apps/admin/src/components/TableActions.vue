@@ -158,7 +158,12 @@ function menuItems() {
     </template>
   </template>
   <a-dropdown v-if="overflow.length > 0">
-    <a-button type="link" size="small" @click.prevent>
+    <a-button
+      type="link"
+      size="small"
+      :aria-label="$t('ui.button.more')"
+      @click.prevent
+    >
       {{ $t('ui.button.more') }}
       <LucideChevronDown class="ml-1 size-4" />
     </a-button>
@@ -170,7 +175,7 @@ function menuItems() {
 
 <style scoped>
 /* 链接型按钮的墨取 §2.1 文字档：hsl(var(--success)) 是填充级 #57D188，对白底只有 1.92:1，
-   当链接文字用等于看不见。hover 从文字档再往白走 10%，浅色 4.74、暗色只会更亮，两态都不掉出 4.5。 */
+   当链接文字用等于看不见。hover 浅色压暗、暗色提亮，两态都不掉出 4.5。 */
 /* 0-4-0 特异性压过 framework 全局 .ant-btn.ant-btn-link:not(.ant-btn-dangerous)（0-3-0 !important）
    的主色蓝——否则这里的 success 文字档被整体改写，success 钮一直是蓝的。 */
 :deep(.ant-btn.success-link.success-link) {
@@ -178,6 +183,10 @@ function menuItems() {
 }
 
 :deep(.ant-btn.success-link.success-link:hover) {
-  color: color-mix(in srgb, var(--gowind-success-text) 90%, white) !important;
+  color: color-mix(in srgb, var(--gowind-success-text) 85%, black) !important;
+}
+
+:global(html.dark) :deep(.ant-btn.success-link.success-link:hover) {
+  color: color-mix(in srgb, var(--gowind-success-text) 85%, white) !important;
 }
 </style>

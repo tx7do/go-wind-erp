@@ -50,19 +50,28 @@ const renderCaptchaImage = () =>
   h(
     'div',
     {
+      role: 'button',
+      tabindex: 0,
+      'aria-label': $t('authentication.captchaRefresh'),
       title: $t('authentication.captchaRefresh'),
       onClick: () => {
         if (!captchaLoading.value) refreshCaptcha();
+      },
+      onKeydown: (e: KeyboardEvent) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          if (!captchaLoading.value) refreshCaptcha();
+        }
       },
       style: {
         height: '36px',
         width: '110px',
         flexShrink: '0',
         cursor: 'pointer',
-        borderRadius: '6px',
+        borderRadius: '8px',
         overflow: 'hidden',
-        border: '1px solid #d9d9d9',
-        background: '#f5f5f5',
+        border: '1px solid hsl(var(--border))',
+        background: 'hsl(var(--input))',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -83,7 +92,7 @@ const renderCaptchaImage = () =>
       : [
           h(
             'span',
-            { style: { color: '#999', fontSize: '12px' } },
+            { style: { color: 'hsl(var(--muted-foreground))', fontSize: '12px' } },
             captchaLoading.value ? '...' : $t('authentication.captchaRefresh'),
           ),
         ],
@@ -104,13 +113,7 @@ const formSchema = computed((): VbenFormSchema[] => {
       component: 'VbenInput',
       componentProps: {
         placeholder: $t('authentication.usernameTip'),
-      },
-      dependencies: {
-        trigger(values) {
-          if (values.selectAccount) {
-          }
-        },
-        triggerFields: ['selectAccount'],
+        autocomplete: 'username',
       },
       fieldName: 'username',
       label: $t('authentication.username'),

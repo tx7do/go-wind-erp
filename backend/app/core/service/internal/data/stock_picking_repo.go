@@ -2,7 +2,6 @@ package data
 
 import (
 	"context"
-	"fmt"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -190,7 +189,7 @@ func (r *StockPickingRepo) Create(ctx context.Context, req *inventoryV1.CreateSt
 		return nil, inventoryV1.ErrorBadRequest("source and destination locations are required")
 	}
 
-	pickingNumber := "PK" + fmt.Sprintf("%d", time.Now().UnixMilli())
+	pickingNumber := nextDocNumber("PK")
 
 	builder := r.entClient.Client().StockPicking.Create().
 		SetNillableTenantID(req.Data.TenantId).

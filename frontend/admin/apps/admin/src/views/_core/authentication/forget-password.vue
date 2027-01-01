@@ -35,9 +35,13 @@ function handleSubmit(_value: Recordable<any>) {
 </script>
 
 <template>
-  <AuthenticationForgetPassword
-    :form-schema="formSchema"
-    :loading="loading"
-    @submit="handleSubmit"
-  />
+  <div
+    class="rounded-3xl border border-border bg-card p-8 shadow-[0_8px_30px_rgba(15,23,42,0.06)] dark:border-[#1e2d45] dark:bg-[#0f1726] dark:shadow-[0_24px_64px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.05)]"
+  >
+    <AuthenticationForgetPassword
+      :form-schema="formSchema"
+      :loading="loading"
+      @submit="handleSubmit"
+    />
+  </div>
 </template>

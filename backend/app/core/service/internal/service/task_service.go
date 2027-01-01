@@ -134,7 +134,7 @@ func (s *TaskService) Update(ctx context.Context, req *taskV1.UpdateTaskRequest)
 	// 先移除调度器中旧的注册项（若存在），避免停用后仍运行、或启用时重复注册。
 	// 直接调用 RemovePeriodicTask 绕过 stopTask 内部的 enable 保护，
 	// 因为 oldTask 可能已是禁用状态，但其注册项可能仍残留在调度器中。
-	if oldTask != nil && oldTask.GetType() == taskV1.Task_PERIODIC && oldTask.GetTypeName() != "" {
+	if s.taskScheduler != nil && oldTask != nil && oldTask.GetType() == taskV1.Task_PERIODIC && oldTask.GetTypeName() != "" {
 		if removeErr := s.taskScheduler.RemovePeriodicTask(oldTask.GetTypeName()); removeErr != nil {
 			s.log.Warnf("移除旧定时任务注册项失败[%s]: %v", oldTask.GetTypeName(), removeErr)
 		}
@@ -203,12 +203,14 @@ func (s *TaskService) ControlTask(ctx context.Context, req *taskV1.ControlTaskRe
 		}
 
 	case taskV1.ControlTaskRequest_Stop:
-		err = s.stopTask(t)
-		return nil, err
+		if err = s.stopTask(t); err != nil {
+			return nil, err
+		}
 
 	case taskV1.ControlTaskRequest_Start:
-		err = s.startTask(t)
-		return nil, err
+		if err = s.startTask(t); err != nil {
+			return nil, err
+		}
 
 	default:
 		return nil, taskV1.ErrorBadRequest("unknown control type: %v", req.GetControlType())

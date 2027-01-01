@@ -147,7 +147,7 @@ func (r *PayableRepo) Create(ctx context.Context, req *financeV1.CreatePayableRe
 
 	builder := r.entClient.Client().Payable.Create().
 		SetNillableTenantID(req.Data.TenantId).
-		SetPayableNumber("AP"+fmt.Sprintf("%d", time.Now().UnixMilli())).
+		SetPayableNumber(nextDocNumber("AP")).
 		SetNillablePoRef(req.Data.PoRef).
 		SetNillableSupplierCode(req.Data.SupplierCode).
 		SetNillableAmount(req.Data.Amount).

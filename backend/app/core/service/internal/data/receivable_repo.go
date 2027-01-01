@@ -146,7 +146,7 @@ func (r *ReceivableRepo) Create(ctx context.Context, req *financeV1.CreateReceiv
 
 	builder := r.entClient.Client().Receivable.Create().
 		SetNillableTenantID(req.Data.TenantId).
-		SetReceivableNumber("AR"+fmt.Sprintf("%d", time.Now().UnixMilli())).
+		SetReceivableNumber(nextDocNumber("AR")).
 		SetNillableSoRef(req.Data.SoRef).
 		SetNillableCustomerCode(req.Data.CustomerCode).
 		SetNillableAmount(req.Data.Amount).

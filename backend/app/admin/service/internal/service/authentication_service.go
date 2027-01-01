@@ -14,7 +14,7 @@ import (
 	authenticationV1 "go-wind-erp/api/gen/go/authentication/service/v1"
 
 	"go-wind-erp/pkg/middleware/auth"
-	"go-wind-erp/pkg/netutil"
+	"github.com/tx7do/go-utils/netutil"
 )
 
 // 验证码相关请求头（H5：登录强制验证码，通过 header 传递以避免改动 proto 与三套前端生成代码）。

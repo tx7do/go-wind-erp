@@ -1,12 +1,20 @@
 <script setup lang="ts">
+import { usePreferences } from '@vben/preferences';
+
 defineOptions({
   name: 'AuthenticationFormView',
 });
+
+const { authPanelCenter, authPanelLeft, authPanelRight } = usePreferences();
 </script>
 
 <template>
   <div
-    class="flex-col-center dark:bg-background-deep bg-background relative px-6 py-10 lg:flex-initial lg:px-8"
+    :class="{
+      'border-l': authPanelRight && !authPanelCenter,
+      'border-r': authPanelLeft && !authPanelCenter,
+    }"
+    class="flex-col-center dark:bg-background-deep bg-background border-border relative px-6 py-10 lg:flex-initial lg:px-8"
   >
     <slot></slot>
     <!-- Router View with Transition and KeepAlive -->

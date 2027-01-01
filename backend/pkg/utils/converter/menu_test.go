@@ -4,19 +4,22 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jinzhu/inflection"
-
 	permissionV1 "go-wind-erp/api/gen/go/permission/service/v1"
 )
 
+// permBaseFromPath 将完整路径逐段单数化（`sys` 钉住）后用 `:` 连接，作为
+// 期望的权限主体（issue #25：首段模块命名空间保留）。
 func permBaseFromPath(p string) string {
 	path := strings.TrimSpace(p)
 	path = strings.Trim(path, "/")
 	if path == "" {
 		return ""
 	}
-	base := strings.ReplaceAll(path, "/", ":")
-	return inflection.Singular(base)
+	segments := strings.Split(path, "/")
+	for i, s := range segments {
+		segments[i] = singularizeSegment(s)
+	}
+	return strings.Join(segments, ":")
 }
 
 func TestMenuPermissionConverter_ConvertCode(t *testing.T) {
@@ -55,14 +58,14 @@ func TestMenuPermissionConverter_ConvertCode(t *testing.T) {
 			fullPath: "/admin/settings",
 			title:    "",
 			typ:      permissionV1.Menu_LINK,
-			want:     "setting:jump",
+			want:     "admin:setting:jump",
 		},
 		{
 			name:     "button default act",
 			fullPath: "admin/button",
 			title:    "",
 			typ:      permissionV1.Menu_BUTTON,
-			want:     "button:act",
+			want:     "admin:button:act",
 		},
 		{
 			name:     "button create (中文)",
@@ -83,7 +86,62 @@ func TestMenuPermissionConverter_ConvertCode(t *testing.T) {
 			fullPath: "/admin/inner",
 			title:    "",
 			typ:      permissionV1.Menu_MENU,
-			want:     "inner:view",
+			want:     "admin:inner:view",
+		},
+		// issue #25：首段是模块命名空间，同名资源跨模块不撞码
+		{
+			name:     "module namespace keeps erp products",
+			fullPath: "/erp/products",
+			title:    "商品",
+			typ:      permissionV1.Menu_MENU,
+			want:     "erp:product:view",
+		},
+		{
+			name:     "module namespace keeps crm products",
+			fullPath: "/crm/products",
+			title:    "商品",
+			typ:      permissionV1.Menu_MENU,
+			want:     "crm:product:view",
+		},
+		// `sys` 钉住不被单数化（否则得 `sy:user:view`）
+		{
+			name:     "sys namespace stays singular",
+			fullPath: "/sys/users",
+			title:    "用户",
+			typ:      permissionV1.Menu_MENU,
+			want:     "sys:user:view",
+		},
+		// 命名空间是专有名词，多段路径首段豁免单数化：fots 不得被咬成 fot
+		// （否则与模块自有权限码声明的 fots:* 族错位）
+		{
+			name:     "fots namespace keeps trailing s",
+			fullPath: "/fots/alarms",
+			title:    "告警",
+			typ:      permissionV1.Menu_MENU,
+			want:     "fots:alarm:view",
+		},
+		{
+			name:     "fots namespace with param segment",
+			fullPath: "/fots/alarms/:id",
+			title:    "告警",
+			typ:      permissionV1.Menu_MENU,
+			want:     "fots:alarm:view",
+		},
+		// 中段 sys 仍靠 sys 守卫（首段豁免不覆盖它）
+		{
+			name:     "mid-chain sys stays guarded",
+			fullPath: "/app/sys/users",
+			title:    "用户",
+			typ:      permissionV1.Menu_MENU,
+			want:     "app:sys:user:view",
+		},
+		// 独段路径首段即资源，照旧单数化（fots → fot 与 Rust 侧一致）
+		{
+			name:     "lone segment is a resource and singularizes",
+			fullPath: "/fots",
+			title:    "告警",
+			typ:      permissionV1.Menu_MENU,
+			want:     "fot:view",
 		},
 	}
 

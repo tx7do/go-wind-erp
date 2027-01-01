@@ -2,7 +2,6 @@ package data
 
 import (
 	"context"
-	"fmt"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -155,9 +154,15 @@ func (r *JournalRepo) PostTx(
 	}
 
 	var debit, credit int64
-	validAccounts, err := r.accountRepo.AllAccounts(ctx)
+	accRows, err := tx.Account.Query().All(appViewer.NewSystemViewerContext(ctx))
 	if err != nil {
-		return err
+		return financeV1.ErrorInternalServerError("query accounts failed")
+	}
+	validAccounts := make(map[string]struct{}, len(accRows))
+	for _, a := range accRows {
+		if a.Code != nil {
+			validAccounts[*a.Code] = struct{}{}
+		}
 	}
 	for _, l := range lines {
 		if l.Debit < 0 || l.Credit < 0 || (l.Debit > 0 && l.Credit > 0) {
@@ -176,7 +181,7 @@ func (r *JournalRepo) PostTx(
 
 	entry, err := tx.JournalEntry.Create().
 		SetTenantID(mustTenantID(ctx)).
-		SetEntryNumber(fmt.Sprintf("JE-%d", time.Now().UnixMilli())).
+		SetEntryNumber(nextDocNumber("JE-")).
 		SetSummary(summary).
 		SetBizRef(bizRef).
 		SetEntryDate(time.Now()).

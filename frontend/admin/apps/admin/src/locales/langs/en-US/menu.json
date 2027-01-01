@@ -16,15 +16,15 @@
     "internalMessage": "Inbox"
   },
   "permission": {
-    "moduleName": "Access Control",
+    "moduleName": "Permissions",
     "role": "Roles",
-    "permission": "Permissions",
-    "menu": "Menu Management",
-    "api": "API Management"
+    "permission": "Permission Codes",
+    "menu": "Menus",
+    "api": "APIs"
   },
   "opm": {
-    "moduleName": "Org & People",
-    "orgUnit": "Organizations",
+    "moduleName": "Organization",
+    "orgUnit": "Org Units",
     "position": "Positions",
     "user": "Users",
     "userDetail": "User Details"
@@ -35,9 +35,9 @@
   },
   "system": {
     "moduleName": "System",
-    "dict": "Data Dictionary",
-    "task": "Task Scheduler",
-    "file": "File Management",
+    "dict": "Dictionaries",
+    "task": "Tasks",
+    "file": "Files",
     "loginPolicy": "Login Policy"
   },
   "log": {
@@ -49,9 +49,9 @@
     "permissionAuditLog": "Permission Logs"
   },
   "internalMessage": {
-    "moduleName": "Internal Messages",
+    "moduleName": "Messages",
     "internalMessage": "Messages",
-    "internalMessageCategory": "Message Categories"
+    "internalMessageCategory": "Categories"
   },
   "wms": {
     "moduleName": "Warehouse Management",

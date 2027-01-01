@@ -37,3 +37,12 @@ func TestIsReservedRoleCode(t *testing.T) {
 		})
 	}
 }
+
+func TestIsTenantAndExtractTemplateRoleCode(t *testing.T) {
+	assert.True(t, IsTenantRoleCode(TenantAdminRoleCode))
+	assert.True(t, IsTenantRoleCode("tenant:sales"))
+	assert.False(t, IsTenantRoleCode(PlatformAdminRoleCode))
+
+	assert.Equal(t, TenantAdminRoleCode, ExtractRoleCodeFromTemplate(TenantAdminTemplateRoleCode))
+	assert.Equal(t, "plain", ExtractRoleCodeFromTemplate("plain"))
+}

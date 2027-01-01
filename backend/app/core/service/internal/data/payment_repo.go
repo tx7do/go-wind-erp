@@ -2,7 +2,6 @@ package data
 
 import (
 	"context"
-	"fmt"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -173,7 +172,7 @@ func (r *PaymentRepo) Create(ctx context.Context, req *financeV1.CreatePaymentRe
 	callerUserID, hasUser := viewerUserIDFromContext(ctx)
 
 	builder := r.entClient.Client().Payment.Create().
-		SetPaymentNumber("PM"+fmt.Sprintf("%d", time.Now().UnixMilli())).
+		SetPaymentNumber(nextDocNumber("PM")).
 		SetNillablePayableID(req.Data.PayableId).
 		SetNillableAmount(req.Data.Amount).
 		SetNillableMethod(r.methodConverter.ToEntity(req.Data.Method)).

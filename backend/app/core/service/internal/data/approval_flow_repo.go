@@ -214,6 +214,9 @@ func (r *ApprovalFlowRepo) ExistsActiveByBizType(
 
 // Create 创建流程 + 级定义（单事务）。
 func (r *ApprovalFlowRepo) Create(ctx context.Context, data *approvalV1.ApprovalFlow) error {
+	if data == nil {
+		return approvalV1.ErrorBadRequest("invalid parameter")
+	}
 	tid, _ := maybeTenantFromViewer(ctx)
 
 	tx, err := r.entClient.Client().Tx(ctx)
@@ -248,6 +251,9 @@ func (r *ApprovalFlowRepo) Create(ctx context.Context, data *approvalV1.Approval
 
 // Update 更新流程 + 级整体替换（单事务）。
 func (r *ApprovalFlowRepo) Update(ctx context.Context, data *approvalV1.ApprovalFlow) error {
+	if data == nil {
+		return approvalV1.ErrorBadRequest("invalid parameter")
+	}
 	tid, _ := maybeTenantFromViewer(ctx)
 
 	tx, err := r.entClient.Client().Tx(ctx)

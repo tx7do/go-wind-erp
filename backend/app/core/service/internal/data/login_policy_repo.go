@@ -39,13 +39,27 @@ type LoginPolicyRepo struct {
 	]
 }
 
+var (
+	loginPolicyTypeToEnt = map[int32]string{
+		0:                                             "",
+		int32(authenticationV1.LoginPolicy_BLACKLIST): string(loginpolicy.TypeBlacklist),
+		int32(authenticationV1.LoginPolicy_WHITELIST): string(loginpolicy.TypeWhitelist),
+	}
+	loginPolicyTypeFromEnt = map[string]int32{
+		string(loginpolicy.TypeBlacklist): int32(authenticationV1.LoginPolicy_BLACKLIST),
+		string(loginpolicy.TypeWhitelist): int32(authenticationV1.LoginPolicy_WHITELIST),
+		"BLACKLIST":                       int32(authenticationV1.LoginPolicy_BLACKLIST),
+		"WHITELIST":                       int32(authenticationV1.LoginPolicy_WHITELIST),
+	}
+)
+
 func NewLoginPolicyRepo(ctx *bootstrap.Context, entClient *entCrud.EntClient[*ent.Client]) *LoginPolicyRepo {
 	repo := &LoginPolicyRepo{
 		log:       ctx.NewLoggerHelper("login-policy/repo/core-service"),
 		entClient: entClient,
 		mapper:    mapper.NewCopierMapper[authenticationV1.LoginPolicy, ent.LoginPolicy](),
 		typeConverter: mapper.NewEnumTypeConverter[authenticationV1.LoginPolicy_Type, loginpolicy.Type](
-			authenticationV1.LoginPolicy_Type_name, authenticationV1.LoginPolicy_Type_value,
+			loginPolicyTypeToEnt, loginPolicyTypeFromEnt,
 		),
 		methodConverter: mapper.NewEnumTypeConverter[authenticationV1.LoginPolicy_Method, loginpolicy.Method](
 			authenticationV1.LoginPolicy_Method_name, authenticationV1.LoginPolicy_Method_value,

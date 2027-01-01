@@ -9,6 +9,7 @@ import { useVbenVxeGrid } from '#/adapter/vxe-table';
 import {
   type auditservicev1_ApiAuditLog as ApiAuditLog,
   fetchListApiAuditLogs,
+  httpMethodTagColor,
   methodList,
   PaginationQuery,
   successStatusList,
@@ -185,7 +186,8 @@ const gridOptions: VxeGridProps<ApiAuditLog> = {
     {
       title: $t('page.apiAuditLog.httpMethod'),
       field: 'httpMethod',
-      width: 80,
+      slots: { default: 'httpMethod' },
+      width: 96,
     },
     { title: $t('page.apiAuditLog.path'), field: 'path' },
     { title: $t('page.apiAuditLog.latencyMs'), field: 'latencyMs' },
@@ -216,6 +218,14 @@ const [Grid] = useVbenVxeGrid({ gridOptions, formOptions });
       <template #success="{ row }">
         <a-tag :color="successToColor(row.success)">
           {{ successToNameWithStatusCode(row.success, row.statusCode) }}
+        </a-tag>
+      </template>
+      <template #httpMethod="{ row }">
+        <a-tag
+          :color="httpMethodTagColor(row.httpMethod)"
+          class="!m-0 font-mono text-xs"
+        >
+          {{ row.httpMethod || '-' }}
         </a-tag>
       </template>
       <template #geoLocation="{ row }">

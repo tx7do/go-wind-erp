@@ -16,7 +16,7 @@ import (
 	appViewer "go-wind-erp/pkg/entgo/viewer"
 )
 
-var codec = encoding.GetCodec("proto")
+var codec = encoding.GetCodec("json")
 
 const (
 	MetadataHeaderKey        = "x-metadata-bin"

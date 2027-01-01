@@ -21,7 +21,7 @@ import (
 
 	"go-wind-erp/pkg/constants"
 	appViewer "go-wind-erp/pkg/entgo/viewer"
-	"go-wind-erp/pkg/utils"
+	"github.com/tx7do/go-utils/sliceutil"
 )
 
 type RoleService struct {
@@ -318,8 +318,8 @@ func (s *RoleService) Update(ctx context.Context, req *permissionV1.UpdateRoleRe
 
 	// 保护角色字段不可修改
 	if r.GetIsProtected() {
-		if len(req.GetUpdateMask().Paths) > 0 {
-			req.GetUpdateMask().Paths = utils.FilterBlacklist(req.GetUpdateMask().Paths, []string{
+		if req.UpdateMask != nil && len(req.UpdateMask.Paths) > 0 {
+			req.UpdateMask.Paths = sliceutil.FilterBlacklist(req.UpdateMask.Paths, []string{
 				"is_protected",
 				"type",
 				"status",

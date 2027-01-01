@@ -2,7 +2,6 @@ package data
 
 import (
 	"context"
-	"fmt"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -173,7 +172,7 @@ func (r *ReceiptRepo) Create(ctx context.Context, req *financeV1.CreateReceiptRe
 	callerUserID, hasUser := viewerUserIDFromContext(ctx)
 
 	builder := r.entClient.Client().Receipt.Create().
-		SetReceiptNumber("RT"+fmt.Sprintf("%d", time.Now().UnixMilli())).
+		SetReceiptNumber(nextDocNumber("RT")).
 		SetNillableReceivableID(req.Data.ReceivableId).
 		SetNillableAmount(req.Data.Amount).
 		SetNillableMethod(r.methodConverter.ToEntity(req.Data.Method)).

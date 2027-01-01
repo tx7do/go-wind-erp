@@ -19,7 +19,7 @@ import (
 	permissionV1 "go-wind-erp/api/gen/go/permission/service/v1"
 
 	"go-wind-erp/pkg/middleware/auth"
-	"go-wind-erp/pkg/netutil"
+	"github.com/tx7do/go-utils/netutil"
 )
 
 type TenantService struct {

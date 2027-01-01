@@ -18,11 +18,12 @@ import (
 	"go-wind-erp/app/core/service/internal/data/ent"
 	"go-wind-erp/app/core/service/internal/data/ent/predicate"
 	"go-wind-erp/app/core/service/internal/data/ent/role"
+	"go-wind-erp/app/core/service/internal/data/ent/rolepermission"
 
 	permissionV1 "go-wind-erp/api/gen/go/permission/service/v1"
 
 	"go-wind-erp/pkg/constants"
-	"go-wind-erp/pkg/utils"
+	"github.com/tx7do/go-utils/sliceutil"
 )
 
 type RoleRepo struct {
@@ -407,12 +408,47 @@ func (r *RoleRepo) GetTemplateRole(ctx context.Context, templateCode string) (*p
 	return dto, err
 }
 
+// GetTemplateRoleTx 事务内获取角色模板信息（复用 tx，避免单连接/高并发池耗尽死锁）。
+func (r *RoleRepo) GetTemplateRoleTx(ctx context.Context, tx *ent.Tx, templateCode string) (*permissionV1.Role, error) {
+	if templateCode == "" {
+		return nil, permissionV1.ErrorBadRequest("invalid parameter")
+	}
+	code := constants.TemplateRoleCodePrefix + templateCode
+	row, err := tx.Role.Query().
+		Where(
+			role.CodeEQ(code),
+			role.StatusEQ(role.StatusOn),
+			role.IsProtectedEQ(true),
+			role.Or(
+				role.TenantIDIsNil(),
+				role.TenantIDEQ(0),
+			),
+		).
+		Only(ctx)
+	if err != nil {
+		return nil, err
+	}
+	dto := r.mapper.ToDTO(row)
+	rpRows, err := tx.RolePermission.Query().
+		Where(rolepermission.RoleIDEQ(row.ID)).
+		All(ctx)
+	if err == nil {
+		permIDs := make([]int64, 0, len(rpRows))
+		for _, rp := range rpRows {
+			if rp.PermissionID != nil {
+				permIDs = append(permIDs, *rp.PermissionID)
+			}
+		}
+		dto.Permissions = permIDs
+	}
+	return dto, nil
+}
+
 // CreateTenantRoleFromTemplate 从模版创建租户角色
 func (r *RoleRepo) CreateTenantRoleFromTemplate(ctx context.Context, tx *ent.Tx, tenantID, operatorID int64) (dto *permissionV1.Role, err error) {
-	// 通过专门的 GetTemplateRole 查询模板角色（tenant_id=0 的受保护模板），
-	// 它自带 TenantIDIsNil/TenantIDEQ(0) 过滤，避免通用 Get(Code) 在平台上下文下
-	// 跨租户匹配多行或误中非模板角色。
-	roleTemplate, err := r.GetTemplateRole(ctx, constants.TenantAdminRoleCode)
+	// 通过专门的 GetTemplateRoleTx 查询模板角色（tenant_id=0 的受保护模板），
+	// 它自带 TenantIDIsNil/TenantIDEQ(0) 过滤并复用当前事务，避免死锁。
+	roleTemplate, err := r.GetTemplateRoleTx(ctx, tx, constants.TenantAdminRoleCode)
 	if err != nil {
 		return nil, err
 	}
@@ -592,7 +628,7 @@ func (r *RoleRepo) Update(ctx context.Context, req *permissionV1.UpdateRoleReque
 	updateParentID := req.UpdateMask != nil &&
 		(hasPath("parent_id", req.UpdateMask) || hasPath("parentId", req.UpdateMask))
 	if req.UpdateMask != nil {
-		req.UpdateMask.Paths = utils.FilterBlacklist(req.UpdateMask.GetPaths(), []string{
+		req.UpdateMask.Paths = sliceutil.FilterBlacklist(req.UpdateMask.GetPaths(), []string{
 			"permissions",
 		})
 	}
