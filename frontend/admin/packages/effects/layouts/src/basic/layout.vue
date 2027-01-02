@@ -220,12 +220,14 @@ const headerSlots = computed(() => {
           v-if="!showHeaderNav && preferences.breadcrumb.enable"
           #breadcrumb
         >
-          <Breadcrumb
-            :hide-when-only-one="preferences.breadcrumb.hideOnlyOne"
-            :show-home="preferences.breadcrumb.showHome"
-            :show-icon="preferences.breadcrumb.showIcon"
-            :type="preferences.breadcrumb.styleType"
-          />
+          <div class="hidden xl:block">
+            <Breadcrumb
+              :hide-when-only-one="preferences.breadcrumb.hideOnlyOne"
+              :show-home="preferences.breadcrumb.showHome"
+              :show-icon="preferences.breadcrumb.showIcon"
+              :type="preferences.breadcrumb.styleType"
+            />
+          </div>
         </template>
         <template v-if="showHeaderNav" #menu>
           <LayoutMenu

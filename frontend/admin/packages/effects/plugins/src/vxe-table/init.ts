@@ -108,8 +108,10 @@ export function setupVbenVxeTable(setupOptions: SetupVxeTable) {
 
   const preference = usePreferences();
 
-  const localMap = {
+  const localMap: Record<string, any> = {
+    zh: zhCN,
     'zh-CN': zhCN,
+    en: enUS,
     'en-US': enUS,
   };
 
@@ -117,8 +119,9 @@ export function setupVbenVxeTable(setupOptions: SetupVxeTable) {
     [() => preference.theme.value, () => preference.locale.value],
     ([theme, locale]) => {
       VxeUI.setTheme(theme === 'dark' ? 'dark' : 'light');
-      VxeUI.setI18n(locale, localMap[locale]);
-      VxeUI.setLanguage(locale);
+      const normalized = localMap[locale] ? locale : 'zh-CN';
+      VxeUI.setI18n(normalized, localMap[normalized]);
+      VxeUI.setLanguage(normalized);
     },
     {
       immediate: true,
