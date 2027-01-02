@@ -27,6 +27,7 @@ import { type internal_messageservicev1_InternalMessageRecipient as InternalMess
 import { $t } from '#/locales';
 import { router } from '#/router';
 import { useAuthStore } from '#/stores';
+import { getTelegramAvatarBackground, getUserAvatarInitial } from '#/utils/color';
 import { globalSSEClient } from '#/transport/sse';
 import LoginForm from '#/views/_core/authentication/login.vue';
 
@@ -79,9 +80,18 @@ const menus = computed(() => [
   },
 ]);
 
-const avatar = computed(() => {
-  return userStore.userInfo?.avatar ?? preferences.app.defaultAvatar;
-});
+const avatar = computed(() => userStore.userInfo?.avatar || undefined);
+const avatarChar = computed(() =>
+  getUserAvatarInitial(
+    userStore.userInfo as { nickname?: string; realname?: string; username?: string } | null,
+  ),
+);
+const avatarBg = computed(() =>
+  getTelegramAvatarBackground(
+    userStore.userInfo?.id,
+    userStore.userInfo?.username || userStore.userInfo?.realname,
+  ),
+);
 
 /**
  * 重载用户收件箱列表
@@ -245,6 +255,8 @@ watch(
     <template #user-dropdown>
       <UserDropdown
         :avatar
+        :avatar-bg
+        :avatar-char
         :menus
         :text="userStore.userInfo?.realname"
         :description="userStore.userInfo?.email"

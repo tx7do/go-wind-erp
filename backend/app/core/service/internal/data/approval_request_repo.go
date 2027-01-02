@@ -192,11 +192,8 @@ func (r *ApprovalRequestRepo) snapshotFlowSteps(
 	ctx context.Context,
 	bizType string,
 ) (current, total uint32, flowID int64) {
-	tid, _ := maybeTenantFromViewer(ctx)
-
 	flow, err := r.entClient.Client().ApprovalFlow.Query().
 		Where(
-			approvalflow.TenantIDEQ(tid),
 			approvalflow.BizTypeEQ(bizType),
 			approvalflow.StatusEQ(approvalflow.StatusOn),
 		).

@@ -1,15 +1,54 @@
 <script lang="ts" setup>
-import { computed, ref } from 'vue';
+import type { FormInstance, Rule } from 'ant-design-vue/es/form';
+
+import { computed, reactive, ref } from 'vue';
 
 import { useVbenDrawer } from '@vben/common-ui';
 import { $t } from '@vben/locales';
 
-import { notification } from 'ant-design-vue';
+import {
+  Form as AForm,
+  FormItem as AFormItem,
+  Input as AInput,
+  InputNumber as AInputNumber,
+  Textarea as ATextarea,
+  notification,
+} from 'ant-design-vue';
 
-import { useVbenForm } from '#/adapter/form';
 import { useCreateStockPicking } from '#/api';
 
-const data = ref();
+interface PickingFormState {
+  plannedQuantity: number | undefined;
+  productCode: string;
+  remark: string;
+}
+
+const formRef = ref<FormInstance>();
+const formState = reactive<PickingFormState>({
+  productCode: '',
+  plannedQuantity: undefined,
+  remark: '',
+});
+
+const rules = computed<Record<string, Rule[]>>(() => ({
+  productCode: [
+    {
+      required: true,
+      whitespace: true,
+      message: $t('ui.placeholder.input'),
+      trigger: 'blur',
+    },
+  ],
+  plannedQuantity: [
+    {
+      required: true,
+      type: 'number',
+      min: 1,
+      message: $t('ui.placeholder.input'),
+      trigger: 'change',
+    },
+  ],
+}));
 
 const getTitle = computed(() =>
   $t('ui.modal.create', {
@@ -17,47 +56,12 @@ const getTitle = computed(() =>
   }),
 );
 
-const [BaseForm, baseFormApi] = useVbenForm({
-  showDefaultActions: false,
-  commonConfig: {
-    componentProps: {
-      class: 'w-full',
-    },
-  },
-  schema: [
-    {
-      component: 'Input',
-      fieldName: 'productCode',
-      label: $t('page.stockPicking.productCode'),
-      rules: 'required',
-      componentProps: {
-        placeholder: $t('ui.placeholder.input'),
-        allowClear: true,
-      },
-    },
-
-    {
-      component: 'InputNumber',
-      fieldName: 'plannedQuantity',
-      label: $t('page.stockPicking.plannedQuantity'),
-      rules: 'required',
-      componentProps: {
-        placeholder: $t('ui.placeholder.input'),
-        allowClear: true,
-      },
-    },
-
-    {
-      component: 'Textarea',
-      fieldName: 'remark',
-      label: $t('ui.table.remark'),
-      componentProps: {
-        placeholder: $t('ui.placeholder.input'),
-        allowClear: true,
-      },
-    },
-  ],
-});
+function resetFormState() {
+  formState.productCode = '';
+  formState.plannedQuantity = undefined;
+  formState.remark = '';
+  formRef.value?.clearValidate();
+}
 
 const createMutation = useCreateStockPicking();
 
@@ -67,44 +71,41 @@ const [Drawer, drawerApi] = useVbenDrawer({
   },
 
   async onConfirm() {
-    const validate = await baseFormApi.validate();
-    if (!validate.valid) {
+    try {
+      await formRef.value?.validate();
+    } catch {
       return;
     }
 
     setLoading(true);
-
-    const values = await baseFormApi.getValues();
-
     try {
       await createMutation.mutateAsync({
         pickingType: 'INTERNAL',
         moves: [
           {
-            productCode: values.productCode,
-            plannedQuantity: values.plannedQuantity,
+            productCode: formState.productCode.trim(),
+            plannedQuantity: formState.plannedQuantity,
           },
         ],
-        remark: values.remark,
+        remark: formState.remark.trim(),
       });
 
       notification.success({
         message: $t('ui.notification.create_success'),
       });
+      drawerApi.close();
     } catch {
       notification.error({
         message: $t('ui.notification.create_failed'),
       });
     } finally {
-      drawerApi.close();
       setLoading(false);
     }
   },
 
   onOpenChange(isOpen: boolean) {
     if (isOpen) {
-      data.value = drawerApi.getData<Record<string, any>>();
-
+      resetFormState();
       setLoading(false);
     }
   },
@@ -116,7 +117,51 @@ function setLoading(loading: boolean) {
 </script>
 
 <template>
-  <Drawer :title="getTitle">
-    <BaseForm />
+  <Drawer :title="getTitle" class="w-[520px] max-w-[95vw]">
+    <AForm
+      ref="formRef"
+      :model="formState"
+      :rules="rules"
+      class="px-1 pt-1"
+      layout="vertical"
+    >
+      <div class="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
+        <AFormItem
+          :label="$t('page.stockPicking.productCode')"
+          name="productCode"
+        >
+          <AInput
+            v-model:value="formState.productCode"
+            :placeholder="$t('ui.placeholder.input')"
+            allow-clear
+            class="font-mono"
+          />
+        </AFormItem>
+
+        <AFormItem
+          :label="$t('page.stockPicking.plannedQuantity')"
+          name="plannedQuantity"
+        >
+          <AInputNumber
+            v-model:value="formState.plannedQuantity"
+            :min="1"
+            :placeholder="$t('ui.placeholder.input')"
+            :precision="0"
+            class="w-full tabular-nums"
+          />
+        </AFormItem>
+      </div>
+
+      <AFormItem :label="$t('ui.table.remark')" name="remark">
+        <ATextarea
+          v-model:value="formState.remark"
+          :maxlength="500"
+          :placeholder="$t('ui.placeholder.input')"
+          :rows="4"
+          allow-clear
+          show-count
+        />
+      </AFormItem>
+    </AForm>
   </Drawer>
 </template>

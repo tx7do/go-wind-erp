@@ -75,11 +75,8 @@ func (r *ApprovalFlowRepo) FindActiveSteps(
 	ctx context.Context,
 	bizType string,
 ) (*approvalV1.ApprovalFlow, error) {
-	tid, _ := maybeTenantFromViewer(ctx)
-
 	flow, err := r.entClient.Client().ApprovalFlow.Query().
 		Where(
-			approvalflow.TenantIDEQ(tid),
 			approvalflow.BizTypeEQ(bizType),
 			approvalflow.StatusEQ(approvalflow.StatusOn),
 		).
@@ -200,12 +197,8 @@ func (r *ApprovalFlowRepo) ExistsActiveByBizType(
 	bizType string,
 	excludeFlowID int64,
 ) (bool, error) {
-	tid, _ := maybeTenantFromViewer(ctx)
 	q := r.entClient.Client().ApprovalFlow.Query().
-		Where(
-			approvalflow.TenantIDEQ(tid),
-			approvalflow.BizTypeEQ(bizType),
-		)
+		Where(approvalflow.BizTypeEQ(bizType))
 	if excludeFlowID != 0 {
 		q = q.Where(approvalflow.IDNEQ(excludeFlowID))
 	}

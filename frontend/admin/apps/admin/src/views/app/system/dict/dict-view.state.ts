@@ -1,15 +1,18 @@
-import { preferences } from '@vben/preferences';
+﻿import { preferences } from '@vben/preferences';
 
 import { defineStore } from 'pinia';
 
 import {
   type dictservicev1_DictEntry as DictEntry,
-  fetchListDictEntries,
-  fetchListDictTypes,
-  fetchListLanguages,
+  type dictservicev1_DictType as DictType,
   type dictservicev1_ListDictEntryResponse as ListDictEntryResponse,
   type dictservicev1_ListDictTypeResponse as ListDictTypeResponse,
   type dictservicev1_ListLanguageResponse as ListLanguageResponse,
+} from '#/api';
+import {
+  fetchListDictEntries,
+  fetchListDictTypes,
+  fetchListLanguages,
   PaginationQuery,
 } from '#/api';
 
@@ -19,7 +22,8 @@ import {
 interface DictViewState {
   loading: boolean; // 加载状态
 
-  currentTypeId: null | number; // 当前选中的字典类型ID
+  currentTypeId: null | string; // 当前选中的字典类型ID
+  currentType: null | DictType; // 当前选中的字典类型对象
   typeList: ListDictTypeResponse; // 字典类型列表
   entryList: ListDictEntryResponse; // 字典项列表
   languageList: ListLanguageResponse; // 语言列表
@@ -31,10 +35,11 @@ interface DictViewState {
 export const useDictViewStore = defineStore('dict-view', {
   state: (): DictViewState => ({
     currentTypeId: null,
+    currentType: null,
     loading: false,
-    typeList: { items: [], total: 0 },
-    entryList: { items: [], total: 0 },
-    languageList: { items: [], total: 0 },
+    typeList: { items: [], total: '0' },
+    entryList: { items: [], total: '0' },
+    languageList: { items: [], total: '0' },
   }),
 
   actions: {
@@ -110,7 +115,7 @@ export const useDictViewStore = defineStore('dict-view', {
      * @param formValues
      */
     async fetchEntryList(
-      typeId: null | number,
+      typeId: null | string,
       currentPage: number,
       pageSize: number,
       formValues: any,
@@ -144,25 +149,41 @@ export const useDictViewStore = defineStore('dict-view', {
     /**
      * 点击字典类型时触发：设置当前字典类型ID + 刷新字典项列表
      * @param typeId 字典类型ID
+     * @param typeInfo 字典类型对象（用于右侧标题展示）
      */
-    async setCurrentTypeId(typeId: null | number) {
+    async setCurrentTypeId(typeId: null | string, typeInfo?: null | DictType) {
       this.currentTypeId = typeId; // 更新当前选中的字典类型ID
+      if (typeInfo !== undefined) {
+        this.currentType = typeInfo;
+      } else if (!typeId) {
+        this.currentType = null;
+      } else {
+        this.currentType =
+          this.typeList.items?.find((item) => String(item.id) === String(typeId)) ?? null;
+      }
     },
 
     resetTypeList() {
-      this.typeList = { items: [], total: 0 };
+      this.typeList = { items: [], total: '0' };
     },
 
     resetEntryList() {
-      this.entryList = { items: [], total: 0 };
+      this.entryList = { items: [], total: '0' };
     },
   },
 });
 
+// 条目标签：缺失当前语言时按 en-US → zh-CN 回落（新语言下字典标签不再整片空白）
 export function getEntryLabel(row: DictEntry) {
-  const currentI18n = row.i18n?.[preferences.app.locale];
-  if (currentI18n === undefined) {
+  const i18nMap = row.i18n;
+  if (!i18nMap) {
     return '';
   }
-  return currentI18n.entryLabel;
+  for (const locale of [preferences.app.locale, 'en-US', 'zh-CN']) {
+    const label = locale ? i18nMap[locale]?.entryLabel : undefined;
+    if (label) {
+      return label;
+    }
+  }
+  return '';
 }

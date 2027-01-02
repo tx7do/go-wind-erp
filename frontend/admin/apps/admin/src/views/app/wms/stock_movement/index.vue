@@ -1,24 +1,28 @@
 <script lang="ts" setup>
 import type { VxeGridProps } from '#/adapter/vxe-table';
+import type { SearchFieldDef } from '#/components/DynamicSearchBar.vue';
+import type { ErpGridQueryParams } from '#/components/ErpListGrid.vue';
 
-import { h } from 'vue';
+import { computed, h, ref } from 'vue';
 
+import { Page, useVbenDrawer } from '@vben/common-ui';
 import {
-  Page,
-  useVbenDrawer,
-  type VbenFormProps,
-} from '@vben/common-ui';
-import {
+  IconifyIcon,
   LucideArrowLeftRight,
   LucideCheck,
+  LucideClipboardCheck,
+  LucidePlus,
   LucidePrinter,
   LucideTrash2,
 } from '@vben/icons';
 
-import dayjs from 'dayjs';
-import { notification } from 'ant-design-vue';
+import {
+  Button as AButton,
+  Tag as ATag,
+  message,
+  notification,
+} from 'ant-design-vue';
 
-import { useVbenVxeGrid } from '#/adapter/vxe-table';
 import {
   apiClient,
   derivedStateList,
@@ -31,182 +35,159 @@ import {
   pickingTypeToName,
   type inventoryservicev1_StockPicking as StockPicking,
 } from '#/api';
-import { $t } from '#/locales';
+import ErpListGrid from '#/components/ErpListGrid.vue';
 import TableActions, { type TableAction } from '#/components/TableActions.vue';
+import { $t } from '#/locales';
+import { getCommonDateRangePresets } from '#/utils/date-presets';
 import { printStockPickingById } from '#/utils/order-print';
 
-import StockPickingDrawer from './stock_movement-drawer.vue';
 import AdjustmentDrawerComponent from './adjustment-drawer.vue';
+import StockPickingDrawer from './stock_movement-drawer.vue';
 import TransferDrawerComponent from './transfer-drawer.vue';
 
-const formOptions: VbenFormProps = {
-  collapsed: false,
-  showCollapseButton: false,
-  submitOnEnter: true,
-  wrapperClass: 'grid-cols-1 md:grid-cols-2 lg:grid-cols-4',
-  schema: [
-    {
-      component: 'Input',
-      fieldName: 'pickingNumber',
-      label: $t('page.stockPicking.pickingNumber'),
-      componentProps: {
-        placeholder: $t('ui.placeholder.input'),
-        allowClear: true,
-      },
-    },
-    {
-      component: 'Select',
-      fieldName: 'pickingType',
-      label: $t('page.stockPicking.pickingType'),
-      componentProps: {
-        options: pickingTypeList,
-        placeholder: $t('ui.placeholder.select'),
-        filterOption: (input: string, option: any) =>
-          option.label.toLowerCase().includes(input.toLowerCase()),
-        allowClear: true,
-        showSearch: true,
-      },
-    },
-    {
-      component: 'Select',
-      fieldName: 'derivedState',
-      label: $t('page.stockPicking.derivedState'),
-      componentProps: {
-        options: derivedStateList,
-        placeholder: $t('ui.placeholder.select'),
-        filterOption: (input: string, option: any) =>
-          option.label.toLowerCase().includes(input.toLowerCase()),
-        allowClear: true,
-        showSearch: true,
-      },
-    },
-    {
-      component: 'RangePicker',
-      fieldName: 'createdAt',
-      label: $t('ui.table.createdAt'),
-      componentProps: {
-        allowClear: true,
-        presets: [
-          { label: $t('ui.dateRange.today'), value: [dayjs().startOf('day'), dayjs().endOf('day')] },
-          { label: $t('ui.dateRange.yesterday'), value: [dayjs().subtract(1, 'day').startOf('day'), dayjs().subtract(1, 'day').endOf('day')] },
-          { label: $t('ui.dateRange.thisWeek'), value: [dayjs().startOf('week'), dayjs().endOf('week')] },
-          { label: $t('ui.dateRange.lastWeek'), value: [dayjs().subtract(1, 'week').startOf('week'), dayjs().subtract(1, 'week').endOf('week')] },
-          { label: $t('ui.dateRange.thisMonth'), value: [dayjs().startOf('month'), dayjs().endOf('month')] },
-          { label: $t('ui.dateRange.lastMonth'), value: [dayjs().subtract(1, 'month').startOf('month'), dayjs().subtract(1, 'month').endOf('month')] },
-        ],
-      },
-    },
-  ],
-};
+const gridRef = ref<InstanceType<typeof ErpListGrid>>();
 
-const gridOptions: VxeGridProps<StockPicking> = {
-  toolbarConfig: {
-    custom: true,
-    export: true,
-    refresh: true,
-    zoom: true,
+const searchFields = computed<SearchFieldDef[]>(() => [
+  {
+    key: 'pickingNumber',
+    label: $t('page.stockPicking.pickingNumber'),
+    type: 'text',
+    defaultVisible: true,
+    placeholder: $t('ui.placeholder.input'),
+    widthClass: 'w-40',
   },
-  height: 'auto',
-  exportConfig: {},
-  pagerConfig: {},
-  rowConfig: {
-    isHover: true,
+  {
+    key: 'pickingType',
+    label: $t('page.stockPicking.pickingType'),
+    type: 'select',
+    defaultVisible: true,
+    options: pickingTypeList.value,
+    placeholder: $t('ui.placeholder.select'),
+    widthClass: 'w-28',
   },
-
-  proxyConfig: {
-    ajax: {
-      query: async ({ page }, formValues) => {
-        const { createdAt, ...rest } = formValues;
-        return await fetchListStockPickings(
-          new PaginationQuery({
-            paging: { page: page.currentPage, pageSize: page.pageSize },
-            formValues: {
-              ...rest,
-              ...(createdAt?.length === 2
-                ? {
-                    created_at__gte: dayjs(createdAt[0]).startOf('day').format('YYYY-MM-DD HH:mm:ss'),
-                    created_at__lte: dayjs(createdAt[1]).endOf('day').format('YYYY-MM-DD HH:mm:ss'),
-                  }
-                : {}),
-            },
-          }),
-        );
-      },
-    },
+  {
+    key: 'derivedState',
+    label: $t('page.stockPicking.derivedState'),
+    type: 'select',
+    defaultVisible: true,
+    options: derivedStateList.value,
+    placeholder: $t('ui.placeholder.select'),
+    widthClass: 'w-28',
   },
+  {
+    key: 'createdAt',
+    label: $t('ui.table.createdAt'),
+    type: 'dateRange',
+    defaultVisible: false,
+    rangeKeys: ['created_at__gte', 'created_at__lte'],
+    presets: getCommonDateRangePresets(),
+  },
+  {
+    key: 'partnerCode',
+    label: $t('page.doc.partner'),
+    type: 'text',
+    defaultVisible: false,
+    placeholder: $t('ui.placeholder.input'),
+    widthClass: 'w-36',
+  },
+  {
+    key: 'fromWarehouseCode',
+    label: $t('page.doc.fromWarehouse'),
+    type: 'text',
+    defaultVisible: false,
+    placeholder: $t('ui.placeholder.input'),
+    widthClass: 'w-32',
+  },
+  {
+    key: 'toWarehouseCode',
+    label: $t('page.doc.toWarehouse'),
+    type: 'text',
+    defaultVisible: false,
+    placeholder: $t('ui.placeholder.input'),
+    widthClass: 'w-32',
+  },
+  {
+    key: 'remark',
+    label: $t('ui.table.remark'),
+    type: 'text',
+    defaultVisible: false,
+    placeholder: $t('ui.placeholder.input'),
+    widthClass: 'w-44',
+  },
+]);
 
-  columns: [
-    { title: $t('ui.table.seq'), type: 'seq', width: 50 },
-    { title: $t('page.stockPicking.pickingNumber'), field: 'pickingNumber' },
-    {
-      title: $t('page.stockPicking.pickingType'),
-      field: 'pickingType',
-      slots: { default: 'pickingType' },
-    },
-    {
-      title: $t('page.stockPicking.derivedState'),
-      field: 'derivedState',
-      slots: { default: 'derivedState' },
-    },
-    {
-      title: $t('ui.table.createdAt'),
-      field: 'createdAt',
-      formatter: 'formatDateTime',
-      width: 140,
-    },
-    {
-      title: $t('ui.table.action'),
-      field: 'action',
-      fixed: 'right',
-      slots: { default: 'action' },
-      width: 240,
-    },
-  ],
-};
+const columns: VxeGridProps<StockPicking>['columns'] = [
+  { title: $t('ui.table.seq'), type: 'seq', width: 60, align: 'center' },
+  {
+    title: $t('page.stockPicking.pickingNumber'),
+    field: 'pickingNumber',
+    minWidth: 190,
+    slots: { default: 'pickingNumber' },
+  },
+  {
+    title: $t('page.stockPicking.pickingType'),
+    field: 'pickingType',
+    width: 120,
+    align: 'center',
+    slots: { default: 'pickingType' },
+  },
+  {
+    title: $t('page.stockPicking.derivedState'),
+    field: 'derivedState',
+    width: 120,
+    align: 'center',
+    slots: { default: 'derivedState' },
+  },
+  {
+    title: $t('ui.table.createdAt'),
+    field: 'createdAt',
+    formatter: 'formatDateTime',
+    width: 175,
+    className: 'tabular-nums',
+  },
+  {
+    title: $t('ui.table.action'),
+    field: 'action',
+    fixed: 'right',
+    slots: { default: 'action' },
+    width: 240,
+    align: 'center',
+  },
+];
 
-const [Grid, gridApi] = useVbenVxeGrid({ gridOptions, formOptions });
+function queryFn({ page, pageSize, formValues }: ErpGridQueryParams) {
+  return fetchListStockPickings(
+    new PaginationQuery({
+      paging: { page, pageSize },
+      formValues,
+    }),
+  );
+}
 
 const [Drawer, drawerApi] = useVbenDrawer({
   connectedComponent: StockPickingDrawer,
-
   onOpenChange(isOpen: boolean) {
-    if (!isOpen) {
-      gridApi.reload();
-    }
+    if (!isOpen) gridRef.value?.reload();
   },
 });
 
 const [TransferDrawer, transferDrawerApi] = useVbenDrawer({
   connectedComponent: TransferDrawerComponent,
-
   onOpenChange(isOpen: boolean) {
-    if (!isOpen) {
-      gridApi.reload();
-    }
+    if (!isOpen) gridRef.value?.reload();
   },
 });
 
 const [AdjustmentDrawer, adjustmentDrawerApi] = useVbenDrawer({
   connectedComponent: AdjustmentDrawerComponent,
-
   onOpenChange(isOpen: boolean) {
-    if (!isOpen) {
-      gridApi.reload();
-    }
+    if (!isOpen) gridRef.value?.reload();
   },
 });
 
-function openModal(create: boolean, row?: any) {
-  drawerApi.setData({
-    create,
-    row,
-  });
-
-  drawerApi.open();
-}
-
 function handleCreate() {
-  openModal(true);
+  drawerApi.setData({ create: true });
+  drawerApi.open();
 }
 
 function handleTransfer() {
@@ -217,7 +198,17 @@ function handleAdjustment() {
   adjustmentDrawerApi.open();
 }
 
-async function handleDelete(row: any) {
+async function handleCopyNumber(num?: string) {
+  if (!num) return;
+  try {
+    await navigator.clipboard.writeText(num);
+    message.success(num);
+  } catch {
+    // ignore clipboard errors
+  }
+}
+
+async function handleDelete(row: StockPicking) {
   const state = row?.derivedState as string | undefined;
   if (state !== 'DRAFT' && state !== 'CANCELLED') {
     notification.error({
@@ -225,41 +216,51 @@ async function handleDelete(row: any) {
     });
     return;
   }
+  if (!row.id) return;
   try {
     await apiClient.stockPickingService.Delete({ id: row.id });
-
-    notification.success({
-      message: $t('ui.notification.delete_success'),
-    });
-
-    await gridApi.reload();
+    notification.success({ message: $t('ui.notification.delete_success') });
+    await gridRef.value?.reload();
   } catch {
-    notification.error({
-      message: $t('ui.notification.delete_failed'),
-    });
+    notification.error({ message: $t('ui.notification.delete_failed') });
   }
 }
 
-// 拣货执行动作：DRAFT→Confirm（锁定计划），CONFIRMED→Validate（执行回写库存）。
-// 服务端是权威守卫，前端按钮按当前派生态显隐。
-async function handleConfirmPicking(row: any) {
+async function handleConfirmPicking(row: StockPicking) {
+  if (!row.id) return;
   try {
     await apiClient.stockPickingService.Confirm({ id: row.id });
-
-    notification.success({
-      message: $t('ui.notification.operation_success'),
-    });
-
-    await gridApi.reload();
+    notification.success({ message: $t('ui.notification.operation_success') });
+    await gridRef.value?.reload();
   } catch {
-    notification.error({
-      message: $t('ui.notification.operation_failed'),
-    });
+    notification.error({ message: $t('ui.notification.operation_failed') });
   }
 }
 
-// 行级打印：先拉完整拣货单（列表行不含 moves）再打印。
-function buildActions(row: any): TableAction[] {
+async function handleValidatePicking(row: StockPicking) {
+  if (!row.id) return;
+  try {
+    await apiClient.stockPickingService.Validate({
+      id: row.id,
+      lotAssignments: undefined,
+    });
+    notification.success({ message: $t('ui.notification.operation_success') });
+    await gridRef.value?.reload();
+  } catch {
+    notification.error({ message: $t('ui.notification.operation_failed') });
+  }
+}
+
+async function handlePrintPicking(row: StockPicking) {
+  if (!row.id) return;
+  try {
+    await printStockPickingById(Number(row.id));
+  } catch {
+    notification.error({ message: $t('ui.notification.operation_failed') });
+  }
+}
+
+function buildActions(row: StockPicking): TableAction[] {
   return [
     {
       key: 'confirm',
@@ -297,66 +298,83 @@ function buildActions(row: any): TableAction[] {
     },
   ];
 }
-
-async function handlePrintPicking(row: any) {
-  try {
-    await printStockPickingById(row.id);
-  } catch {
-    notification.error({
-      message: $t('ui.notification.operation_failed'),
-    });
-  }
-}
-
-async function handleValidatePicking(row: any) {
-  try {
-    await apiClient.stockPickingService.Validate({
-      id: row.id,
-      lotAssignments: undefined,
-    });
-
-    notification.success({
-      message: $t('ui.notification.operation_success'),
-    });
-
-    await gridApi.reload();
-  } catch {
-    notification.error({
-      message: $t('ui.notification.operation_failed'),
-    });
-  }
-}
 </script>
 
 <template>
   <Page auto-content-height>
-    <Grid :table-title="$t('menu.wms.stockPicking')">
+    <ErpListGrid
+      ref="gridRef"
+      :columns="columns"
+      :query-fn="queryFn"
+      :search-fields="searchFields"
+      :title="$t('menu.wms.stockPicking')"
+      storage-key="erp-stock-picking-search-fields"
+    >
       <template #toolbar-tools>
-        <a-button class="mr-2" type="primary" @click="handleCreate">
+        <AButton
+          class="mr-2 inline-flex items-center gap-1"
+          type="primary"
+          @click="handleCreate"
+        >
+          <template #icon>
+            <LucidePlus class="size-4" />
+          </template>
           {{ $t('page.stockPicking.button.create') }}
-        </a-button>
-        <a-button class="mr-2" :icon="h(LucideArrowLeftRight)" @click="handleTransfer">
+        </AButton>
+        <AButton
+          class="mr-2 inline-flex items-center gap-1"
+          @click="handleTransfer"
+        >
+          <template #icon>
+            <LucideArrowLeftRight class="size-3.5" />
+          </template>
           {{ $t('page.stockPicking.button.transfer') }}
-        </a-button>
-        <a-button class="mr-2" @click="handleAdjustment">
+        </AButton>
+        <AButton
+          class="mr-2 inline-flex items-center gap-1"
+          @click="handleAdjustment"
+        >
+          <template #icon>
+            <LucideClipboardCheck class="size-3.5" />
+          </template>
           {{ $t('page.stockPicking.button.adjustment') }}
-        </a-button>
+        </AButton>
+      </template>
+
+      <template #pickingNumber="{ row }">
+        <div class="group/code inline-flex items-center gap-1.5">
+          <span class="font-mono text-xs font-medium tracking-wide">
+            {{ row.pickingNumber || '—' }}
+          </span>
+          <button
+            v-if="row.pickingNumber"
+            type="button"
+            class="text-muted-foreground/0 hover:text-primary group-hover/code:text-muted-foreground cursor-pointer transition-colors"
+            :title="$t('page.stockPicking.pickingNumber')"
+            @click.stop="handleCopyNumber(row.pickingNumber)"
+          >
+            <IconifyIcon class="size-3.5" icon="lucide:copy" />
+          </button>
+        </div>
       </template>
 
       <template #pickingType="{ row }">
-        <a-tag :color="pickingTypeToColor(row.pickingType)">
+        <ATag :color="pickingTypeToColor(row.pickingType)" class="!m-0">
           {{ pickingTypeToName(row.pickingType) }}
-        </a-tag>
+        </ATag>
       </template>
+
       <template #derivedState="{ row }">
-        <a-tag :color="derivedStateToColor(row.derivedState)">
+        <ATag :color="derivedStateToColor(row.derivedState)" class="!m-0">
           {{ derivedStateToName(row.derivedState) }}
-        </a-tag>
+        </ATag>
       </template>
+
       <template #action="{ row }">
-        <TableActions :row="row" :actions="buildActions(row)" />
+        <TableActions :actions="buildActions(row)" :row="row" />
       </template>
-    </Grid>
+    </ErpListGrid>
+
     <Drawer />
     <TransferDrawer />
     <AdjustmentDrawer />

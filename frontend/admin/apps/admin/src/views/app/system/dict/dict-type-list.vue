@@ -1,4 +1,4 @@
-<script lang="ts" setup>
+﻿<script lang="ts" setup>
 import type { VxeGridListeners, VxeGridProps } from '#/adapter/vxe-table';
 
 import { h } from 'vue';
@@ -11,12 +11,8 @@ import { notification } from 'ant-design-vue';
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
 import TableAddButton from '#/components/TableAddButton.vue';
 import TableExportButton from '#/components/TableExportButton.vue';
-import {
-  apiClient,
-  type dictservicev1_DictType as DictType,
-  enableBoolToColor,
-  enableBoolToName,
-} from '#/api';
+import { type dictservicev1_DictType as DictType } from '#/api';
+import { enableBoolToColor, enableBoolToName, useDeleteDictType } from '#/api';
 import { $t } from '#/locales';
 import TableActions from '#/components/TableActions.vue';
 import type { TableAction } from '#/components/TableActions.vue';
@@ -24,11 +20,11 @@ import { useDictViewStore } from '#/views/app/system/dict/dict-view.state';
 
 import DictTypeDrawer from './dict-type-drawer.vue';
 
+const { mutateAsync: deleteDictType } = useDeleteDictType();
 const dictViewStore = useDictViewStore();
 
 const formOptions: VbenFormProps = {
   // 默认展开
-  collapsed: false,
   // 控制表单是否显示折叠按钮
   showCollapseButton: false,
   // 按下回车时是否提交表单
@@ -43,16 +39,29 @@ const formOptions: VbenFormProps = {
         allowClear: true,
       },
     },
+    {
+      component: 'Select',
+      fieldName: 'isEnabled',
+      label: $t('ui.table.status'),
+      componentProps: {
+        allowClear: true,
+        options: [
+          { value: true, label: $t('enum.enable.true') },
+          { value: false, label: $t('enum.enable.false') },
+        ],
+        placeholder: $t('ui.placeholder.select'),
+      },
+    },
   ],
 };
 
 const gridOptions: VxeGridProps<DictType> = {
   height: 'auto',
-  stripe: true,
+  stripe: false,
   toolbarConfig: {
     custom: false,
-    export: true,
-    import: true,
+    export: false,
+    import: false,
     refresh: true,
     zoom: false,
   },
@@ -66,7 +75,6 @@ const gridOptions: VxeGridProps<DictType> = {
   proxyConfig: {
     ajax: {
       query: async ({ page }, formValues) => {
-        // console.log('query:', filters, form, formValues);
         return await dictViewStore.fetchTypeList(
           page.currentPage,
           page.pageSize,
@@ -76,44 +84,42 @@ const gridOptions: VxeGridProps<DictType> = {
     },
   },
 
+  // 左栏分栏主表：内容列不设宽度（均分贴合容器防横向溢出），仅操作列定宽
   columns: [
     {
       title: $t('page.dict.typeName'),
       field: 'typeName',
-      fixed: 'left',
       align: 'left',
-      minWidth: 150,
     },
     {
       title: $t('page.dict.typeCode'),
       field: 'typeCode',
       align: 'left',
-      minWidth: 150,
+      slots: { default: 'typeCode' },
     },
     {
       title: $t('ui.table.status'),
       field: 'isEnabled',
       slots: { default: 'isEnabled' },
-      minWidth: 95,
     },
     {
       title: $t('ui.table.action'),
       field: 'action',
-      fixed: 'right',
       slots: { default: 'action' },
-      width: 200,
+      width: 140,
     },
   ],
 };
 
 const gridEvents: VxeGridListeners<DictType> = {
   // cellDblclick: ({ row }) => {
-  //   // console.log(`cell-dbl-click: ${row.id}`);
-  //   dictViewStore.setCurrentMain(typeof row.id === 'number' ? row.id : 0);
+  //   dictViewStore.setCurrentMain(typeof row.id === 'string' && row.id !== '' ? row.id : '');
   // },
   cellClick: ({ row }) => {
-    // console.log(`cell-click: ${row.id}`);
-    dictViewStore.setCurrentTypeId(typeof row.id === 'number' ? row.id : 0);
+    dictViewStore.setCurrentTypeId(
+      typeof row.id === 'string' && row.id !== '' ? row.id : '',
+      row,
+    );
   },
 };
 
@@ -148,29 +154,27 @@ function openDrawer(create: boolean, row?: any) {
 
 /* 创建 */
 function handleCreate() {
-  console.log('创建');
   openDrawer(true);
 }
 
 /* 编辑 */
 function handleEdit(row: any) {
-  console.log('编辑', row);
   openDrawer(false, row);
 }
 
 /* 删除 */
 async function handleDelete(row: any) {
-  console.log('删除', row);
 
   try {
-    await apiClient.dictTypeService.Delete({ id: row.id } as any);
+    await deleteDictType({ ids: [row.id] });
 
     notification.success({
       message: $t('ui.notification.delete_success'),
     });
 
     await gridApi.reload();
-  } catch {
+  } catch (error) {
+    console.error('删除字典类型失败', error);
     notification.error({
       message: $t('ui.notification.delete_failed'),
     });
@@ -205,8 +209,11 @@ function buildRowActions(): TableAction[] {
 <template>
   <Grid :table-title="$t('page.dict.dictTypeList')">
     <template #toolbar-tools>
-      <TableExportButton :fetcher="exportFetcher" :columns="gridOptions.columns" filename="export" />
-      <TableAddButton @click="handleCreate" />
+          <TableExportButton :fetcher="exportFetcher" :columns="gridOptions.columns" filename="export" />
+          <TableAddButton @click="handleCreate" />
+    </template>
+    <template #typeCode="{ row }">
+      <span class="font-mono text-xs">{{ row.typeCode || '-' }}</span>
     </template>
     <template #isEnabled="{ row }">
       <a-tag :color="enableBoolToColor(row.isEnabled)">

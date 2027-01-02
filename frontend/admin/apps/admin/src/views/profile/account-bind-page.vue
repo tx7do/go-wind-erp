@@ -1,204 +1,236 @@
 <script lang="ts" setup>
-import { Page } from '@vben/common-ui';
-import { IconifyIcon } from '@vben/icons';
+import type { FormInstance } from 'ant-design-vue';
 
-import { List } from 'ant-design-vue';
+import { computed, reactive, ref } from 'vue';
 
-const ListItem = List.Item;
-const ListItemMeta = List.Item.Meta;
+import { createIconifyIcon } from '@vben/icons';
+import { $t } from '@vben/locales';
 
-interface AccountBindItem {
-  key: string; // 唯一标识（建议用平台标识符）
-  title: string;
-  description: string; // 动态生成建议：根据 status + boundTime + isPrimary
-  extra: string; // 按钮文案（绑定/解绑/管理）
-  avatar: string; // Iconify 格式图标
-  color: string; // 品牌主色（用于图标/边框）
-  status: 'bound' | 'pending' | 'unbound'; // 核心状态
-  boundTime?: string; // ISO 8601 格式，如 '2024-01-15T08:30:00Z'
-  isPrimary?: boolean; // 是否主账号（仅 status='bound' 时有效）
-  disabled?: boolean; // 按钮是否禁用（如主账号不可解绑）
-  platform?: string; // 平台英文标识（便于后端识别）
-  required?: boolean; // 是否必填项（如手机号/邮箱）
+import { Button, Drawer, Form, FormItem, Input, message, Tag } from 'ant-design-vue';
+
+const Mail = createIconifyIcon('lucide:mail');
+const Smartphone = createIconifyIcon('lucide:smartphone');
+
+import { apiClient, useGetUserProfile } from '#/api';
+import { queryClient } from '#/plugins/vue-query';
+
+const emit = defineEmits<{ switchTab: [key: string] }>();
+
+const { data: user } = useGetUserProfile();
+
+const maskEmail = (email: string) => {
+  const at = email.lastIndexOf('@');
+  if (at <= 0) return email;
+  return `${email.slice(0, Math.min(2, at))}***${email.slice(at)}`;
+};
+
+const maskPhone = (phone: string) => {
+  if (phone.length < 7) return phone;
+  return `${phone.slice(0, 3)}****${phone.slice(-4)}`;
+};
+
+const bindList = computed(() => {
+  const email = user.value?.email ?? '';
+  const mobile = user.value?.mobile ?? '';
+
+  return [
+    {
+      key: 'email',
+      title: $t('page.user.profile.bind.email'),
+      bound: !!email,
+      valueText: email ? maskEmail(email) : '',
+      description: email
+        ? $t('page.user.profile.bind.bound', { value: maskEmail(email) })
+        : $t('page.user.profile.bind.unbound'),
+    },
+    {
+      key: 'phone',
+      title: $t('page.user.profile.bind.phone'),
+      bound: !!mobile,
+      valueText: mobile ? maskPhone(mobile) : '',
+      description: mobile
+        ? $t('page.user.profile.bind.bound', { value: maskPhone(mobile) })
+        : $t('page.user.profile.bind.unbound'),
+    },
+  ];
+});
+
+// ===== 绑定邮箱（发送验证码 → 校验并写入 EMAIL 凭证）=====
+const bindOpen = ref(false);
+const bindFormRef = ref<FormInstance>();
+const bindForm = reactive({ email: '', code: '' });
+const codeSent = ref(false);
+const sending = ref(false);
+const verifying = ref(false);
+
+function openBind() {
+  bindForm.email = user.value?.email ?? '';
+  bindForm.code = '';
+  codeSent.value = false;
+  bindOpen.value = true;
 }
 
-const accountBindList: AccountBindItem[] = [
-  // ========== 核心绑定项（必填）==========
-  {
-    key: 'email',
-    title: '邮箱账号',
-    description: '已绑定 · 用于接收通知和找回密码',
-    extra: '修改',
-    avatar: 'ri:mail-fill',
-    color: '#5470c6',
-    status: 'bound',
-    boundTime: '2023-09-01T10:00:00Z',
-    isPrimary: true,
-    required: true,
-    platform: 'email',
-  },
-  {
-    key: 'phone',
-    title: '手机号',
-    description: '已绑定 · 138****5678（用于安全验证）',
-    extra: '修改',
-    avatar: 'ri:smartphone-fill',
-    color: '#722ed1',
-    status: 'bound',
-    boundTime: '2023-09-01T10:05:00Z',
-    isPrimary: true,
-    required: true,
-    platform: 'phone',
-  },
+async function handleSendCode() {
+  try {
+    await bindFormRef.value?.validateFields(['email']);
+  } catch {
+    return;
+  }
+  const email = bindForm.email.trim();
+  if (!email) {
+    message.error($t('page.user.profile.bind.newEmailRequired'));
+    return;
+  }
+  sending.value = true;
+  try {
+    await apiClient.userProfileService.BindContact({ email: { email } });
+    codeSent.value = true;
+    message.success($t('page.user.profile.bind.codeSent'));
+  } catch (error: any) {
+    console.error('Failed to send bind code:', error);
+    message.error(error?.message || $t('page.user.profile.bind.vcodeSendFailed'));
+  } finally {
+    sending.value = false;
+  }
+}
 
-  // ========== 第三方账号绑定 ==========
-  {
-    key: 'github',
-    title: 'GitHub 账号',
-    description: '已绑定（主账号）· 绑定时间：2023-10-15',
-    extra: '管理',
-    avatar: 'fa-brands:github',
-    color: '#333',
-    status: 'bound',
-    boundTime: '2023-10-15T09:20:00Z',
-    isPrimary: true,
-    disabled: true,
-    platform: 'github',
-  },
-  {
-    key: 'wechat',
-    title: '微信账号',
-    description: '已绑定 · 绑定时间：2024-01-20',
-    extra: '解绑',
-    avatar: 'ri:wechat-fill',
-    color: '#2dc26b',
-    status: 'bound',
-    boundTime: '2024-01-20T14:35:00Z',
-    isPrimary: false,
-    platform: 'wechat',
-  },
-  {
-    key: 'weibo',
-    title: '新浪微博',
-    description: '未绑定账号，绑定后可快速登录',
-    extra: '立即绑定',
-    avatar: 'ri:weibo-fill',
-    color: '#e6162d',
-    status: 'unbound',
-    platform: 'weibo',
-  },
-  {
-    key: 'dingtalk',
-    title: '钉钉',
-    description: '未绑定账号，企业协作更便捷',
-    extra: '绑定',
-    avatar: 'ri:dingding-fill',
-    color: '#2eabff',
-    status: 'unbound',
-    platform: 'dingtalk',
-  },
-
-  // ========== 其他平台 ==========
-  {
-    key: 'qq',
-    title: 'QQ 账号',
-    description: '未绑定账号，支持 QQ 快捷登录',
-    extra: '绑定',
-    avatar: 'ri:qq-fill',
-    color: '#12b7f5',
-    status: 'unbound',
-    platform: 'qq',
-  },
-  {
-    key: 'alipay',
-    title: '支付宝',
-    description: '未绑定账号，支付验证更安全',
-    extra: '绑定',
-    avatar: 'ri:alipay-fill',
-    color: '#1677ff',
-    status: 'unbound',
-    platform: 'alipay',
-  },
-  {
-    key: 'google',
-    title: 'Google 账号',
-    description: '未绑定账号，国际服务支持',
-    extra: '绑定',
-    avatar: 'ri:google-fill',
-    color: '#4285f4',
-    status: 'unbound',
-    platform: 'google',
-  },
-  {
-    key: 'apple',
-    title: 'Apple ID',
-    description: '未绑定账号，iOS/macOS 设备同步',
-    extra: '绑定',
-    avatar: 'ri:apple-fill',
-    color: '#000',
-    status: 'unbound',
-    platform: 'apple',
-  },
-
-  // ========== 特殊状态示例 ==========
-  {
-    key: 'twitter',
-    title: 'Twitter',
-    description: '绑定申请审核中...',
-    extra: '审核中',
-    avatar: 'ri:twitter-fill',
-    color: '#1da1f2',
-    status: 'pending',
-    disabled: true,
-    platform: 'twitter',
-  },
-];
+async function handleVerify() {
+  try {
+    await bindFormRef.value?.validate();
+  } catch {
+    return;
+  }
+  const email = bindForm.email.trim();
+  const code = bindForm.code.trim();
+  if (!email || !code) {
+    message.error($t('page.user.profile.bind.vcodeRequired'));
+    return;
+  }
+  verifying.value = true;
+  try {
+    await apiClient.userProfileService.VerifyContact({
+      email: { email, code },
+    });
+    message.success($t('page.user.profile.bind.bindSuccess'));
+    bindOpen.value = false;
+    queryClient.invalidateQueries({ queryKey: ['getMe'] });
+  } catch (error: any) {
+    console.error('Failed to verify bind code:', error);
+    message.error(error?.message || $t('page.user.profile.bind.bindFailed'));
+  } finally {
+    verifying.value = false;
+  }
+}
 </script>
 
 <template>
-  <Page :title="$t('page.user.profile.tab.accountBind')">
-    <List>
-      <template v-for="item in accountBindList" :key="item.key">
-        <ListItem>
-          <ListItemMeta>
-            <template #avatar>
-              <IconifyIcon
-                v-if="item.avatar"
-                class="avatar"
-                :icon="item.avatar"
-                :color="item.color"
-              />
-            </template>
-            <template #title>
+  <div class="max-w-[720px] space-y-3">
+    <div
+      v-for="item in bindList"
+      :key="item.key"
+      class="flex items-center justify-between gap-4 rounded-lg border border-slate-200 bg-slate-50/70 p-4 dark:border-[#243247] dark:bg-[#0f172a]/55"
+    >
+      <div class="flex min-w-0 items-center gap-3.5">
+        <div
+          :class="
+            item.bound
+              ? 'flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400'
+              : 'flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-200/70 text-slate-500 dark:bg-[#1a2436] dark:text-slate-400'
+          "
+        >
+          <Mail v-if="item.key === 'email'" class="h-5 w-5" />
+          <Smartphone v-else class="h-5 w-5" />
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="text-sm font-semibold text-slate-900 dark:text-slate-100">
               {{ item.title }}
-              <a-button
-                type="link"
-                size="small"
-                v-if="item.extra"
-                class="extra"
-              >
-                {{ item.extra }}
-              </a-button>
-            </template>
-            <template #description>
-              <div>{{ item.description }}</div>
-            </template>
-          </ListItemMeta>
-        </ListItem>
-      </template>
-    </List>
-  </Page>
+            </span>
+            <Tag :color="item.bound ? 'success' : 'default'" class="!m-0">
+              {{ item.bound ? $t('page.user.bound') : $t('page.user.unbound') }}
+            </Tag>
+          </div>
+          <div class="mt-1 truncate text-xs text-slate-500 dark:text-slate-400">
+            <span v-if="item.bound" class="font-mono">{{ item.valueText }}</span>
+            <span v-else>{{ item.description }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex shrink-0 items-center gap-2">
+        <Button
+          v-if="item.key === 'email'"
+          type="primary"
+          ghost
+          size="small"
+          @click="openBind"
+        >
+          {{
+            user?.email
+              ? $t('page.user.profile.bind.rebind')
+              : $t('page.user.profile.bind.bindNow')
+          }}
+        </Button>
+        <Button size="small" @click="emit('switchTab', '1')">
+          {{ $t('page.user.profile.bind.modify') }}
+        </Button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 绑定邮箱抽屉：发送验证码 → 校验并写入 EMAIL 凭证 -->
+  <Drawer
+    v-model:open="bindOpen"
+    :title="$t('page.user.profile.bind.bindEmailTitle')"
+    destroy-on-close
+    :width="480"
+  >
+    <div
+      class="rounded-lg border border-slate-200 bg-slate-50/70 p-4 dark:border-[#243247] dark:bg-[#0f172a]/55"
+    >
+      <Form ref="bindFormRef" layout="vertical" :model="bindForm">
+        <FormItem
+          name="email"
+          :label="$t('page.user.profile.bind.newEmail')"
+          :rules="[{ required: true, message: $t('page.user.profile.bind.newEmailRequired') }]"
+        >
+          <Input
+            v-model:value="bindForm.email"
+            class="font-mono"
+            :placeholder="$t('page.user.profile.bind.newEmailPlaceholder')"
+          />
+        </FormItem>
+        <FormItem
+          name="code"
+          :label="$t('page.user.profile.bind.vcode')"
+          :rules="[{ required: true, message: $t('page.user.profile.bind.vcodeRequired') }]"
+          class="!mb-0"
+        >
+          <div class="flex gap-2">
+            <Input
+              v-model:value="bindForm.code"
+              class="font-mono tabular-nums"
+              :placeholder="$t('page.user.profile.bind.vcodePlaceholder')"
+            />
+            <Button :disabled="codeSent" :loading="sending" @click="handleSendCode">
+              {{
+                codeSent
+                  ? $t('page.user.profile.bind.codeSent')
+                  : $t('page.user.profile.bind.sendVcode')
+              }}
+            </Button>
+          </div>
+        </FormItem>
+      </Form>
+    </div>
+
+    <template #footer>
+      <div class="flex justify-end gap-2">
+        <Button @click="bindOpen = false">{{ $t('ui.button.cancel') }}</Button>
+        <Button type="primary" :loading="verifying" @click="handleVerify">
+          {{ $t('ui.button.ok') }}
+        </Button>
+      </div>
+    </template>
+  </Drawer>
 </template>
-
-<style lang="less" scoped>
-.avatar {
-  font-size: 40px !important;
-}
-
-.extra {
-  float: right;
-  margin-top: 10px;
-  margin-right: 30px;
-  cursor: pointer;
-}
-</style>

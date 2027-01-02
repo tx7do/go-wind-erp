@@ -1,18 +1,18 @@
-<script lang="ts" setup>
+﻿<script lang="ts" setup>
 import { reactive } from 'vue';
 
-import { ColPage } from '@vben/common-ui';
+import SplitPane from '#/components/SplitPane.vue';
 
-import DictEntryList from './dict-entry-list.vue';
-import DictTypeList from './dict-type-list.vue';
+import DictEntryList from '#/views/app/system/dict/dict-entry-list.vue';
+import DictTypeList from '#/views/app/system/dict/dict-type-list.vue';
 
 const props = reactive({
   leftCollapsedWidth: 0,
   leftCollapsible: false,
-  leftMaxWidth: 50,
-  leftMinWidth: 40,
-  leftWidth: 40,
-  rightWidth: 60,
+  leftMaxWidth: 75,
+  leftMinWidth: 25,
+  leftWidth: 45,
+  rightWidth: 55,
   resizable: true,
   splitHandle: true,
   splitLine: true,
@@ -20,10 +20,10 @@ const props = reactive({
 </script>
 
 <template>
-  <ColPage auto-content-height v-bind="props">
+  <SplitPane auto-content-height v-bind="props">
     <template #left>
       <DictTypeList />
     </template>
     <DictEntryList />
-  </ColPage>
+  </SplitPane>
 </template>

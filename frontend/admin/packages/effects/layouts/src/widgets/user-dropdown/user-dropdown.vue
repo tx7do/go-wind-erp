@@ -45,6 +45,8 @@ interface Props {
    */
   menus?: Array<{ handler: AnyFunction; icon?: Component; text: string }>;
 
+  avatarBg?: string;
+  avatarChar?: string;
   /**
    * 标签文本
    */
@@ -61,6 +63,8 @@ defineOptions({
 
 const props = withDefaults(defineProps<Props>(), {
   avatar: '',
+  avatarBg: '',
+  avatarChar: '',
   description: '',
   enableShortcutKey: true,
   menus: () => [],
@@ -159,19 +163,42 @@ if (enableShortcutKey.value) {
     <DropdownMenuTrigger>
       <div class="hover:bg-accent ml-1 mr-2 cursor-pointer rounded-full p-1.5">
         <div class="hover:text-accent-foreground flex-center">
-          <VbenAvatar :alt="text" :src="avatar" class="size-8" dot />
+          <VbenAvatar v-if="avatar" :alt="text" :src="avatar" class="size-8" dot />
+          <div
+            v-else
+            class="relative flex size-8 items-center justify-center rounded-full text-xs font-semibold text-white"
+            :style="{
+              background: avatarBg || 'linear-gradient(180deg, #52b2f5 0%, #2181d6 100%)',
+              textShadow: '0 1px 2px rgba(0, 0, 0, 0.18)',
+            }"
+          >
+            {{ avatarChar || text?.slice(0, 1).toUpperCase() || '?' }}
+            <span class="bg-green-500 border-background absolute bottom-0 right-0 size-2.5 rounded-full border-2" />
+          </div>
         </div>
       </div>
     </DropdownMenuTrigger>
     <DropdownMenuContent class="mr-2 min-w-[240px] p-0 pb-1">
       <DropdownMenuLabel class="flex items-center p-3">
         <VbenAvatar
+          v-if="avatar"
           :alt="text"
           :src="avatar"
           class="size-12"
           dot
           dot-class="bottom-0 right-1 border-2 size-4 bg-green-500"
         />
+        <div
+          v-else
+          class="relative flex size-12 shrink-0 items-center justify-center rounded-full text-xl font-semibold text-white"
+          :style="{
+            background: avatarBg || 'linear-gradient(180deg, #52b2f5 0%, #2181d6 100%)',
+            textShadow: '0 1px 2px rgba(0, 0, 0, 0.18)',
+          }"
+        >
+          {{ avatarChar || text?.slice(0, 1).toUpperCase() || '?' }}
+          <span class="bg-green-500 border-background absolute bottom-0 right-0.5 size-3.5 rounded-full border-2" />
+        </div>
         <div class="ml-2 w-full">
           <div
             v-if="tagText || text || $slots.tagText"

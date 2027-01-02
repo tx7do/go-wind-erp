@@ -14,7 +14,30 @@
     "register": "Register",
     "codeLogin": "Verification Code Login",
     "qrcodeLogin": "QR Code Login",
-    "forgetPassword": "Forgot Password"
+    "forgetPassword": "Forgot Password",
+    "brandFeatureTenant": "Multi-Tenant Isolation",
+    "brandFeatureRbac": "Fine-Grained RBAC",
+    "brandFeatureAi": "AI Assistant",
+    "brandFeatureAudit": "Full-Chain Audit",
+    "mfaChallenge": "MFA Verification",
+    "forgotTitle": "Reset Password",
+    "forgotDesc": "Enter your bound email or phone and we will send a verification code",
+    "forgotIdentifier": "Email / Phone",
+    "forgotIdentifierPlaceholder": "Enter your bound email or phone",
+    "forgotIdentifierRequired": "Bound email or phone is required",
+    "forgotSendCode": "Send Code",
+    "forgotCodeSent": "Code sent, please check your inbox or SMS",
+    "forgotSendFailed": "Failed to send code",
+    "forgotCode": "Verification Code",
+    "forgotCodePlaceholder": "Enter the verification code",
+    "forgotCodeRequired": "Code is required",
+    "forgotNewPassword": "New Password",
+    "forgotNewPasswordPlaceholder": "Enter new password",
+    "forgotNewPasswordRequired": "New password is required",
+    "forgotReset": "Reset Password",
+    "forgotResetSuccess": "Password reset, please sign in with the new password",
+    "forgotResetFailed": "Failed to reset password",
+    "backToLogin": "Back to Login"
   },
   "dashboard": {
     "title": "Overview",
@@ -80,7 +103,8 @@
     "profitMonth": "Profit (Month)",
     "arApBalance": "AR / AP Balance",
     "expiringLotsTitle": "Expiring Lots (within 30 days)",
-    "expiringLotsCount": "{count} lots to handle"
+    "expiringLotsCount": "{count} lots to handle",
+    "workspace": "Workbench"
   },
   "user": {
     "moduleName": "User",
@@ -120,7 +144,8 @@
       "orgUnitId": "Organization",
       "positionId": "Position",
       "workId": "Employee ID",
-      "status": "Status"
+      "status": "Status",
+      "locale": "Preferred Language"
     },
     "button": {
       "create": "Create Account",
@@ -140,14 +165,91 @@
         "editPassword": "Change Password",
         "accountBind": "Account Bindings",
         "notification": "Notifications",
+        "notify": {
+          "accountPasswordTitle": "Account & Password",
+          "accountPasswordDesc": "Notifications from other users will be delivered as inbox messages",
+          "systemMsgTitle": "System Messages",
+          "systemMsgDesc": "System messages will be delivered as inbox messages",
+          "todoTaskTitle": "Todo Tasks",
+          "todoTaskDesc": "Todo tasks will be delivered as inbox messages"
+        },
+        "activeSessions": "Active Sessions",
+        "tenantUsage": "Plan Usage"
+      },
+      "security": {
+        "password": "Login Password",
+        "passwordDesc": "Change your password regularly and pair it with MFA for better security",
+        "modify": "Modify"
+      },
+      "bind": {
+        "email": "Email",
+        "phone": "Phone",
+        "emailDesc": "Used for system notifications",
+        "phoneDesc": "Used for identity verification",
+        "bound": "Bound: {value}",
+        "unbound": "Not bound; fill it in Basic Settings",
+        "modify": "Modify",
+        "bindNow": "Bind Now",
+        "rebind": "Rebind",
+        "bindEmailTitle": "Bind Email",
+        "newEmail": "New Email",
+        "newEmailPlaceholder": "Enter new email address",
+        "vcode": "Code",
+        "vcodePlaceholder": "Enter the email code",
+        "sendVcode": "Send Code",
+        "codeSent": "Sent, please check inbox",
+        "vcodeSendFailed": "Failed to send code",
+        "newEmailRequired": "New email is required",
+        "vcodeRequired": "Code is required",
+        "confirmBind": "Confirm",
+        "bindSuccess": "Email bound successfully",
+        "bindFailed": "Failed to bind"
+      },
+      "notification": {
+        "quietTitle": "Quiet Hours",
+        "quietDesc": "During quiet hours, internal message notifications are not pushed in real time (no instant desktop toasts or badge updates). Messages still arrive in your inbox.",
+        "quietEnable": "Enable quiet hours",
+        "quietTimeRange": "Quiet window (supports overnight spans, e.g. 22:00 to 08:00)",
+        "quietTimeRequired": "Please select the quiet window",
+        "quietZeroWidth": "Quiet start and end time cannot be the same",
+        "muteTitle": "Category Unsubscribe",
+        "muteDesc": "After unsubscribing, you will no longer receive all-hands broadcast messages of that category. Direct messages addressed to you are not affected.",
+        "noCategories": "No categories available in this tenant",
+        "save": "Save Preferences",
+        "saveSuccess": "Notification preferences saved",
+        "saveFailed": "Failed to save notification preferences",
+        "transactionalNote": "Transactional emails such as verification codes are not affected by this page and are always sent.",
+        "startTime": "Start",
+        "endTime": "End"
+      },
+      "info": {
+        "username": "Username",
+        "roleNames": "Roles",
+        "orgUnitNames": "Organizations",
+        "positionNames": "Positions",
+        "tenantName": "Tenant",
+        "lastLoginAt": "Last Login At",
+        "lastLoginIp": "Last Login IP",
+        "createdAt": "Created At"
+      },
+      "usage": {
+        "plan": "Current plan: ",
+        "noPlan": "No plan subscribed",
+        "empty": "This account has no plan usage data.",
+        "loading": "Loading…",
+        "reached": "Limit reached",
+        "USER_LIMIT": "Users",
+        "STORAGE": "Storage (MB)",
+        "API_CALL": "API Calls",
+        "AI_TOKENS": "AI Token Usage"
+      },
       "notify": {
-        "accountPasswordTitle": "Account & Password",
-        "accountPasswordDesc": "Notifications from other users will be delivered as inbox messages",
+        "accountPasswordTitle": "Account Password",
+        "accountPasswordDesc": "Messages from other users will be delivered as inbox notifications",
         "systemMsgTitle": "System Messages",
-        "systemMsgDesc": "System messages will be delivered as inbox messages",
-        "todoTaskTitle": "Todo Tasks",
-        "todoTaskDesc": "Todo tasks will be delivered as inbox messages"
-      }
+        "systemMsgDesc": "System messages will be delivered as inbox notifications",
+        "todoTaskTitle": "To-do Tasks",
+        "todoTaskDesc": "Pending tasks will be delivered as inbox notifications"
       }
     },
     "detail": {
@@ -174,7 +276,45 @@
         "lastLoginAt": "Last Login Time",
         "lastLoginIp": "Last Login IP"
       }
-    }
+    },
+    "resetMfaConfirmTitle": "Reset MFA for this user?",
+    "resetMfaConfirmDesc": "This clears the user's TOTP authenticator binding. They will not need 2FA on their next login and must re-bind it.",
+    "resetMfaSuccess": "MFA reset successfully",
+    "resetMfaFailed": "Failed to reset MFA",
+    "editPasswordTitle": "Change Password",
+    "passwordStrength": "Password Strength",
+    "ruleLen8": "At least 8 characters",
+    "ruleLetter": "Contains letters",
+    "ruleDigit": "Contains digits",
+    "ruleSpecial": "Contains special characters",
+    "strengthWeak": "Weak",
+    "strengthFair": "Fair",
+    "strengthStrong": "Strong",
+    "strengthVeryStrong": "Very Strong",
+    "reloginAfterChange": "You will need to sign in again after changing your password",
+    "detailTitle": "User Details",
+    "sectionAccountContact": "Account & Contact",
+    "sectionOrgPermission": "Organization & Permissions",
+    "sectionLoginTime": "Login & Timestamps",
+    "sectionRemark": "Notes",
+    "noRemark": "No notes",
+    "enableConfirmTitle": "Enable this account?",
+    "enableAccount": "Enable Account",
+    "disableAccount": "Disable Account",
+    "tabLoginLogs": "Login Logs",
+    "sectionAccountInfo": "Account Info",
+    "sectionAffiliationPerm": "Affiliation & Permissions",
+    "sectionOtherInfo": "Other Info",
+    "revokeOthersSuccess": "All other sessions have been signed out",
+    "revokeOthersConfirm": "Sign out the other {count} sessions?",
+    "revokeOthersBtn": "Sign Out Others",
+    "dndCrossMidnightTip": "Supports overnight ranges (e.g. 22:00 → 08:00)",
+    "selectAll": "Select All",
+    "clearAll": "Clear",
+    "bound": "Bound",
+    "unbound": "Unbound",
+    "personalInfoSection": "Personal Profile",
+    "mfaSection": "Multi-Factor Authentication"
   },
   "role": {
     "moduleName": "Role",
@@ -212,7 +352,12 @@
     "parentIdPlaceholder": "Select parent role (optional)",
     "permCapHint": "Selectable permissions are limited to the parent role's grant",
     "permTrimConfirmTitle": "Permission Trim Confirmation",
-    "permTrimConfirmContent": "{count} permission(s) of this role exceed the parent role's grant and will be removed on save. Continue?"
+    "permTrimConfirmContent": "{count} permission(s) of this role exceed the parent role's grant and will be removed on save. Continue?",
+    "tenantSwitcherAllTenants": "All tenants (default)",
+    "tenantSwitcherExitImpersonation": "Exit tenant impersonation",
+    "homePath": "Default Home Route",
+    "homePathPlaceholder": "Landing page for this role's users, e.g. /dashboard; empty = system default",
+    "searchPermPlaceholder": "Search permission group or name..."
   },
   "permission": {
     "moduleName": "Permission",
@@ -233,7 +378,11 @@
     "button": {
       "create": "Create Permission",
       "syncPermissions": "Sync Permissions"
-    }
+    },
+    "searchPlaceholder": "Search keywords...",
+    "onlySelected": "Selected only ({count})",
+    "searchMenuPlaceholder": "Search menu name...",
+    "searchApiPlaceholder": "Search method, path, or description..."
   },
   "permissionGroup": {
     "moduleName": "Permission Group",
@@ -261,7 +410,9 @@
     "languageName": "Language Name",
     "button": {
       "create": "Add"
-    }
+    },
+    "i18nConfig": "Internationalization",
+    "filledProgress": "{filled}/{total} filled"
   },
   "menu": {
     "moduleName": "Menu",
@@ -287,7 +438,14 @@
       "authority": "Separate permissions with commas, e.g. sys:user:add,sys:user:edit"
     },
     "button": {
-      "create": "Create Menu"
+      "create": "Create Menu",
+      "sync": "Sync Menus"
+    },
+    "text": {
+      "do_you_want_sync_menus": "Menus from the current frontend routes will be merged into the server: missing menus are added and existing ones updated in place (menu IDs and role-menu assignments are preserved); extra menus on the server are kept. Continue?"
+    },
+    "system": {
+      "accessKeys": "OpenAPI Credentials"
     }
   },
   "orgUnit": {
@@ -312,7 +470,12 @@
     "description": "Description",
     "button": {
       "create": "Create Organization"
-    }
+    },
+    "currentSelection": "Current Selection",
+    "allUnits": "All Units",
+    "sectionBasicInfo": "Basic Info",
+    "sectionBusinessInfo": "Business Info",
+    "sectionDescriptionRemark": "Description & Notes"
   },
   "position": {
     "moduleName": "Position",
@@ -327,7 +490,9 @@
     "headcount": "Headcount",
     "button": {
       "create": "Create Position"
-    }
+    },
+    "sectionBasicInfo": "Basic Info",
+    "sectionDescriptionRemark": "Description & Notes"
   },
   "tenant": {
     "moduleName": "Tenant",
@@ -357,7 +522,28 @@
       "tenant_code_exists": "Tenant code already exists, please change and try again.",
       "user_username_exists": "Admin username already exists, please change and try again."
     },
-    "tenant_code_exists": "Tenant code already exists"
+    "tenant_code_exists": "Tenant code already exists",
+    "usageSection": "Usage & Quotas",
+    "usageUserCount": "Current User Count",
+    "usageStorage": "Storage Used",
+    "usageApiCalls": "API Call Count",
+    "usagePlan": "Subscription Plan",
+    "usageNoPlan": "No plan associated",
+    "cleanupData": "Cleanup Data",
+    "cleanupConfirmTitle": "Confirm Tenant Data Cleanup",
+    "cleanupConfirmDesc": "This will hard-delete all business data for this tenant, keeping the tenant record but setting its status to OFF. This is irreversible. Continue?",
+    "cleanupSuccess": "Tenant data cleaned up",
+    "cleanupFailed": "Cleanup failed",
+    "quotaType": "Quota Type",
+    "trash": "Recycle Bin",
+    "restore": "Restore",
+    "purge": "Delete Permanently",
+    "activeTenants": "Active",
+    "restoreConfirm": "Restore this {moduleName}?",
+    "purgeConfirmTitle": "Delete permanently?",
+    "purgeConfirmDesc": "Purged data cannot be recovered. Proceed with caution.",
+    "restoreSuccess": "Restored",
+    "purgeSuccess": "Deleted permanently"
   },
   "file": {
     "moduleName": "File",
@@ -406,7 +592,51 @@
       "do_you_want_start_task": "Are you sure you want to start this task?",
       "do_you_want_restart_task": "Are you sure you want to restart this task?",
       "do_you_want_stop_task": "Are you sure you want to stop this task?"
-    }
+    },
+    "name": "Task Name",
+    "namePlaceholder": "Defaults to task key if empty",
+    "sysTasksButton": "System Tasks",
+    "sysTasksTitle": "System Resident Tasks",
+    "sysTaskType": "Task Type",
+    "sysTaskCron": "Schedule",
+    "sysTaskNext": "Next Run",
+    "sysTaskPrev": "Last Run",
+    "sysTaskNeverRun": "never run",
+    "sysTaskSchedules": "Schedules",
+    "sysTaskStates": "States",
+    "sysTaskFailures": "Recent Failures",
+    "sysTaskQueueHint": "queue {queue} (read-only asynq; tasks evaluated every 5 min show up here)",
+    "sysTaskActive": "Active",
+    "sysTaskPending": "Pending",
+    "sysTaskRetry": "Retry",
+    "sysTaskArchived": "Archived",
+    "sysTaskState": "State",
+    "sysTaskLastError": "Last Error",
+    "sysTaskFailedAt": "Failed At",
+    "sysTaskRetried": "Tried/Max",
+    "sysTaskNoFailures": "No failures recorded.",
+    "sysTaskLoading": "Loading…",
+    "sysTaskLoadFailed": "Load failed",
+    "cronDesc": {
+      "weekday0": "Sun",
+      "weekday1": "Mon",
+      "weekday2": "Tue",
+      "weekday3": "Wed",
+      "weekday4": "Thu",
+      "weekday5": "Fri",
+      "weekday6": "Sat",
+      "everyMinute": "Every minute",
+      "everyNMinutes": "Every {n} minutes",
+      "hourlyAt": "Hourly at :{min}",
+      "everyNHoursOnHour": "Every {n} hours on the hour",
+      "everyNHoursAt": "Every {n} hours at :{min}",
+      "dailyAt": "Daily at {hour}:{min}",
+      "weeklyAt": "Every {weekday} at {hour}:{min}",
+      "monthlyAt": "Monthly on day {day} at {hour}:{min}"
+    },
+    "invalidJsonPayload": "Payload is not valid JSON",
+    "formatJson": "Format JSON",
+    "preview": "Preview"
   },
   "internalMessage": {
     "moduleName": "Message",
@@ -432,7 +662,25 @@
     "sendScope": "Send To",
     "sendScopeAll": "All Users",
     "sendScopeUsers": "Selected Users",
-    "targetUsers": "Recipients"
+    "targetUsers": "Recipients",
+    "detail": "Message Detail",
+    "requiredTargetUsers": "Please select recipients",
+    "publishSettings": "Publish Settings",
+    "backToList": "Back to List",
+    "saveDraft": "Save Draft",
+    "sendNow": "Send Now",
+    "sendAllWarning": "This message will be sent to all users immediately upon submission.",
+    "unsavedTitle": "Unsaved Changes",
+    "unsavedDesc": "Leaving this page will discard your unsaved changes. Continue?",
+    "leaveConfirm": "Leave",
+    "sendSummaryTitle": "Send Summary",
+    "statusDraft": "Draft",
+    "statusPublishNow": "Publish Now",
+    "targetScopeLabel": "Target Scope: ",
+    "scopeAll": "All Users",
+    "scopeSelected": "Selected Users",
+    "draftHint": "Saved to drafts only; no notifications will be sent yet.",
+    "publishHint": "Sends the message immediately to the selected scope with real-time push."
   },
   "internalMessageCategory": {
     "moduleName": "Message Categories",
@@ -441,7 +689,9 @@
     "parentId": "Parent",
     "button": {
       "create": "Create Category"
-    }
+    },
+    "sectionBasicInfo": "Basic Info",
+    "sectionRemark": "Notes"
   },
   "privateMessage": {
     "moduleName": "Private Messages",
@@ -462,7 +712,22 @@
     "riskScore": "Risk Score",
     "riskLevel": "Risk Level",
     "riskFactors": "Risk Factors",
-    "createdAt": "Log Time"
+    "createdAt": "Log Time",
+    "userId": "User ID",
+    "loginMethod": "Login Method",
+    "tenantName": "Tenant",
+    "osName": "OS",
+    "browserName": "Browser",
+    "userAgent": "User-Agent",
+    "mfaStatus": "MFA Status",
+    "sessionId": "Session ID",
+    "requestId": "Request ID",
+    "traceId": "Trace ID",
+    "logHash": "Log Hash",
+    "signature": "Signature",
+    "sectionBasic": "Basic Information",
+    "sectionDevice": "Device Information",
+    "sectionOther": "Other Information"
   },
   "apiAuditLog": {
     "moduleName": "API Audit Logs",
@@ -518,7 +783,15 @@
     "clientAddr": "Client Address",
     "clientName": "Client Name",
     "args": "Command Arguments",
-    "disclaimer": "This is a read-only monitoring view. All data comes from Redis INFO/DBSIZE/SLOWLOG. No write operations are performed."
+    "disclaimer": "This is a read-only monitoring view. All data comes from Redis INFO/DBSIZE/SLOWLOG. No write operations are performed.",
+    "usedMemory": "Used Memory",
+    "uptimeDays": "Up {days} days",
+    "activeClients": "Active Clients",
+    "clientsSubtitle": "Clients",
+    "slowlogAttention": "Review slow queries",
+    "slowlogNormal": "Healthy",
+    "searchPlaceholder": "Search section or metric (e.g. memory / version / uptime)...",
+    "refresh": "Refresh"
   },
   "dataAccessAuditLog": {
     "moduleName": "Data Access Logs",
@@ -541,7 +814,18 @@
     "maskingRules": "Masking Rules",
     "businessPurpose": "Business Purpose",
     "dataCategory": "Data Category",
-    "dbUser": "DB User"
+    "dbUser": "DB User",
+    "userId": "User ID",
+    "tenantId": "Tenant ID",
+    "tenantName": "Tenant Name",
+    "traceId": "Trace ID",
+    "logHash": "Log Hash",
+    "signature": "Signature",
+    "sectionBasic": "Basic Info",
+    "sectionOther": "Other Info",
+    "sectionSql": "SQL Details",
+    "dataMaskedYes": "Masked",
+    "dataMaskedNo": "Not Masked"
   },
   "operationAuditLog": {
     "moduleName": "Operation Logs",
@@ -556,7 +840,15 @@
     "requestId": "Request ID",
     "success": "Status",
     "ipAddress": "IP Address",
-    "geoLocation": "Geo Location"
+    "geoLocation": "Geo Location",
+    "failureReason": "Failure Reason",
+    "userId": "User ID",
+    "tenantName": "Tenant Name",
+    "traceId": "Trace ID",
+    "logHash": "Log Hash",
+    "signature": "Signature",
+    "sectionBasic": "Basic Info",
+    "sectionOther": "Other Info"
   },
   "permissionAuditLog": {
     "moduleName": "Permission Change Logs",
@@ -571,7 +863,14 @@
     "targetId": "Target ID",
     "targetName": "Target Name",
     "action": "Action",
-    "reason": "Reason"
+    "reason": "Reason",
+    "newValue": "After",
+    "oldValue": "Before",
+    "tenantId": "Tenant ID",
+    "logHash": "Log Hash",
+    "signature": "Signature",
+    "sectionBasic": "Basic Info",
+    "sectionOther": "Other Info"
   },
   "api": {
     "moduleName": "API Resources",
@@ -583,7 +882,9 @@
     "button": {
       "create": "Create API",
       "sync": "Sync APIs"
-    }
+    },
+    "sectionApiDef": "API Definition",
+    "sectionModule": "Module"
   },
   "loginPolicy": {
     "moduleName": "Login Policy",
@@ -593,15 +894,22 @@
     "value": "Restriction Value",
     "reason": "Reason",
     "button": {
-      "create": "Create Restriction"
+      "create": "Create Restriction",
+      "update": "Update Policy"
     }
   },
   "warehouse": {
     "moduleName": "Warehouse",
     "code": "Warehouse Code",
+    "codePlaceholder": "e.g. WH-BJ",
     "name": "Warehouse Name",
     "location": "Location",
+    "locationPlaceholder": "Enter street address or zone",
     "enable": "Enabled Status",
+    "sectionBasic": "Basic Information",
+    "sectionLocation": "Location & Remarks",
+    "remarkPlaceholder": "Optional notes on usage, storage conditions, etc.",
+    "copied": "Warehouse code copied",
     "button": {
       "create": "Create Warehouse"
     }
@@ -610,7 +918,8 @@
     "moduleName": "Stock Quant",
     "locationId": "Location ID",
     "productCode": "Product Code",
-    "quantity": "Quantity"
+    "quantity": "Quantity",
+    "copied": "Product code copied"
   },
   "stockPicking": {
     "moduleName": "Stock Picking",
@@ -799,10 +1108,18 @@
   "product": {
     "moduleName": "Product",
     "code": "SKU Code",
+    "codePlaceholder": "e.g. SKU-A001",
     "name": "Product Name",
     "spec": "Spec",
+    "specPlaceholder": "e.g. M8×30mm",
     "unit": "Unit",
+    "unitPlaceholder": "e.g. pcs / set / m",
     "enable": "Enabled",
+    "sectionBasic": "Basic Information",
+    "sectionAttr": "Spec & Unit",
+    "sectionRemark": "Remarks",
+    "remarkPlaceholder": "Optional notes on material, packaging, shelf life, etc.",
+    "copied": "SKU code copied",
     "button": {
       "create": "Create Product"
     }
@@ -813,6 +1130,12 @@
     "bucket": "Bucket",
     "count": "Count",
     "totalAmount": "Amount",
+    "share": "Share",
+    "total": "Total",
+    "summaryTotalAmount": "Total Outstanding",
+    "summaryTotalCount": "Open Items",
+    "summaryOverdueAmount": "Overdue Amount",
+    "summaryOverdueRatio": "Overdue Ratio",
     "bucketLabel": {
       "overdue": "Overdue",
       "0_7": "0-7 days",
@@ -854,6 +1177,12 @@
     "bucket": "Bucket",
     "count": "Count",
     "totalAmount": "Amount",
+    "share": "Share",
+    "total": "Total",
+    "summaryTotalAmount": "Total Outstanding",
+    "summaryTotalCount": "Open Items",
+    "summaryOverdueAmount": "Overdue Amount",
+    "summaryOverdueRatio": "Overdue Ratio",
     "bucketLabel": {
       "overdue": "Overdue",
       "0_7": "0-7 days",
@@ -890,6 +1219,8 @@
     "itemsRequired": "At least one item is required",
     "moduleName": "Sales Order",
     "soNumber": "SO Number",
+    "copied": "SO number copied",
+    "amountRangeLabel": "Order Total",
     "quantity": "Quantity",
     "fulfillQuantity": "Delivered",
     "skuCode": "SKU",
@@ -985,11 +1316,27 @@
     "stepsCount": "Steps",
     "stepsOverview": "Step Definitions",
     "steps": "Approval Steps (advance in order)",
-    "stepName": "Step name (e.g. Manager Review)",
-    "stepRole": "Approver Role (holders may approve)",
+    "stepName": "e.g. Manager Review",
+    "stepNameLabel": "Step Name",
+    "stepRole": "Select approver role",
+    "stepRoleLabel": "Approver Role",
     "addStep": "Add Step",
     "stepsRequired": "At least one step is required",
+    "stepRoleRequired": "Please select an approver role",
     "formInvalid": "Fill biz type and flow name",
+    "basicInfo": "Basic Info",
+    "preview": "Flow Preview",
+    "previewStart": "Start",
+    "previewEnd": "Done",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "minOneStep": "At least one step is required",
+    "stepLabel": "Step {index}",
+    "stepsBadge": "{count} step(s)",
+    "defaultStepName": "Approval",
+    "searchPlaceholder": "Search flow name or biz type",
+    "resetFilter": "Reset",
+    "bizTypeLocked": "Business type cannot be changed when editing",
     "bizType": {
       "PURCHASE_ORDER": "Purchase Order",
       "SALES_ORDER": "Sales Order",

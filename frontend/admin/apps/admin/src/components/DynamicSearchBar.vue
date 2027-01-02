@@ -272,7 +272,7 @@ defineExpose({
   <div
     :class="
       embedded
-        ? 'transition-colors'
+        ? 'pt-0.5 pb-5 transition-colors'
         : 'bg-card border-border mb-3 rounded-lg border px-4 py-3 shadow-xs transition-colors'
     "
   >

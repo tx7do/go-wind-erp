@@ -1,24 +1,23 @@
-<script lang="ts" setup>
+﻿<script lang="ts" setup>
 import type { VxeGridListeners, VxeGridProps } from '#/adapter/vxe-table';
 
 import { h, watch } from 'vue';
 
 import { useVbenDrawer, type VbenFormProps } from '@vben/common-ui';
-import { LucideFilePenLine, LucideTrash2 } from '@vben/icons';
+import { LucideFilePenLine, LucidePlus, LucideTrash2 } from '@vben/icons';
 import { isEqual } from '@vben/utils';
 
-import { notification } from 'ant-design-vue';
+import { Button, notification, Tag } from 'ant-design-vue';
 
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
-import TableAddButton from '#/components/TableAddButton.vue';
 import TableExportButton from '#/components/TableExportButton.vue';
 import {
-  apiClient,
-  type permissionservicev1_PermissionGroup as PermissionGroup,
   statusList,
   statusToColor,
   statusToName,
+  useDeletePermissionGroup,
 } from '#/api';
+import { type permissionservicev1_PermissionGroup as PermissionGroup } from '#/api';
 import { $t } from '#/locales';
 import TableActions from '#/components/TableActions.vue';
 import type { TableAction } from '#/components/TableActions.vue';
@@ -27,14 +26,16 @@ import { usePermissionViewStore } from '#/views/app/permission/permission/permis
 import PermissionGroupDrawer from './permission-group-drawer.vue';
 
 const permissionViewStore = usePermissionViewStore();
+const { mutateAsync: deletePermissionGroup } = useDeletePermissionGroup();
 
 const formOptions: VbenFormProps = {
   // 默认展开
-  collapsed: false,
   // 控制表单是否显示折叠按钮
   showCollapseButton: false,
   // 按下回车时是否提交表单
   submitOnEnter: true,
+  // 左栏窄容器：默认 md:grid-cols-3 视口断点会把三个字段挤成细条，固定一行两字段
+  wrapperClass: 'grid-cols-1 sm:grid-cols-2',
   schema: [
     {
       component: 'Input',
@@ -86,7 +87,8 @@ const gridOptions: VxeGridProps<PermissionGroup> = {
     isCurrent: true,
   },
   treeConfig: {
-    parentField: 'parentId',
+    // 后端 List 已返回嵌套 children 树形结构，勿设 transform: true（否则 vxe 按平铺重排丢失树）
+    childrenField: 'children',
     rowField: 'id',
     expandAll: true,
   },
@@ -96,7 +98,6 @@ const gridOptions: VxeGridProps<PermissionGroup> = {
   proxyConfig: {
     ajax: {
       query: async ({ page }, formValues) => {
-        console.log('query:', formValues);
 
         return await permissionViewStore.fetchGroupList(
           page.currentPage,
@@ -107,47 +108,52 @@ const gridOptions: VxeGridProps<PermissionGroup> = {
     },
   },
 
+  // 左栏分栏主表：内容列不设宽度（均分贴合容器防横向溢出），仅操作列定宽
   columns: [
     {
       title: $t('page.permissionGroup.name'),
       field: 'name',
-      fixed: 'left',
       align: 'left',
       treeNode: true,
+      slots: { default: 'name' },
     },
     {
       title: $t('page.permissionGroup.module'),
       field: 'module',
-      fixed: 'left',
       align: 'left',
+      slots: { default: 'module' },
     },
     {
       title: $t('ui.table.status'),
       field: 'status',
       slots: { default: 'status' },
-      width: 95,
     },
     {
       title: $t('ui.table.action'),
       field: 'action',
       fixed: 'right',
       slots: { default: 'action' },
-      width: 200,
+      width: 140,
     },
   ],
 };
 
 const gridEvents: VxeGridListeners<PermissionGroup> = {
   cellClick: ({ row }) => {
-    // console.log(`cell-click: ${row.id}`);
+    const id = typeof row.id === 'string' && row.id !== '' ? row.id : '';
+    const isDeselect = permissionViewStore.currentGroupId === id;
+    // 再点已选中分组 = 取消选中，右表回到全部（users 左树 toggle 同款语义）
     permissionViewStore.setCurrentGroupId(
-      typeof row.id === 'number' ? row.id : 0,
+      isDeselect ? '' : id,
+      isDeselect ? null : row,
     );
   },
 };
 
-const exportFetcher = (page: number, pageSize: number) =>
-  permissionViewStore.fetchGroupList(page, pageSize, {});
+const exportFetcher = async (page: number, pageSize: number) => {
+  const res = await permissionViewStore.fetchGroupList(page, pageSize, {});
+  return { items: res.items, total: Number(res.total ?? 0) };
+};
 
 const [Grid, gridApi] = useVbenVxeGrid({
   gridOptions,
@@ -177,30 +183,28 @@ function openDrawer(create: boolean, row?: any) {
 
 /* 创建 */
 function handleCreate() {
-  console.log('创建');
 
   openDrawer(true);
 }
 
 /* 编辑 */
 function handleEdit(row: any) {
-  console.log('编辑', row);
   openDrawer(false, row);
 }
 
 /* 删除 */
 async function handleDelete(row: any) {
-  console.log('删除', row);
 
   try {
-    await apiClient.permissionGroupService.Delete({ id: row.id });
+    await deletePermissionGroup({ id: row.id });
 
     notification.success({
       message: $t('ui.notification.delete_success'),
     });
 
     await gridApi.reload();
-  } catch {
+  } catch (error) {
+    console.error('Failed to delete permission group:', error);
     notification.error({
       message: $t('ui.notification.delete_failed'),
     });
@@ -254,19 +258,38 @@ function buildRowActions(): TableAction[] {
 <template>
   <Grid :table-title="$t('page.permissionGroup.moduleName')">
     <template #toolbar-tools>
-      <a-button class="mr-2" @click="expandAll">
+      <Button class="mr-2" @click="expandAll">
         {{ $t('ui.tree.expand_all') }}
-      </a-button>
-      <a-button class="mr-2" @click="collapseAll">
+      </Button>
+      <Button class="mr-2" @click="collapseAll">
         {{ $t('ui.tree.collapse_all') }}
-      </a-button>
+      </Button>
           <TableExportButton :fetcher="exportFetcher" :columns="gridOptions.columns" filename="export" />
-          <TableAddButton @click="handleCreate" />
+          <Button type="primary" class="mr-2 whitespace-nowrap" @click="handleCreate">
+            <template #icon>
+              <LucidePlus />
+            </template>
+            {{ $t('ui.button.add') }}
+          </Button>
+    </template>
+    <template #name="{ row }">
+      <span v-if="row.name" class="font-medium">{{ row.name }}</span>
+      <span v-else class="text-slate-400">-</span>
+    </template>
+    <template #module="{ row }">
+      <span
+        v-if="row.module"
+        class="inline-flex items-center rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-xs text-slate-700 dark:border-[#2a394f] dark:bg-[#131c2e] dark:text-slate-300"
+      >
+        {{ row.module }}
+      </span>
+      <span v-else class="text-slate-400">-</span>
     </template>
     <template #status="{ row }">
-      <a-tag :color="statusToColor(row.status)">
+      <Tag v-if="row.status" :color="statusToColor(row.status)">
         {{ statusToName(row.status) }}
-      </a-tag>
+      </Tag>
+      <span v-else class="text-slate-400">-</span>
     </template>
     <template #action="{ row }">
       <TableActions :row="row" :actions="buildRowActions()" />

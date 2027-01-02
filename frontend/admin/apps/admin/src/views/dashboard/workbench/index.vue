@@ -36,6 +36,7 @@ import {
   type financeservicev1_FinanceSummaryResponse as FinanceSummary,
   type inventoryservicev1_StockQuantOverview as StockQuantOverview,
 } from '#/api';
+import UserAvatar from '#/components/UserAvatar/index.vue';
 import { $t } from '#/locales';
 
 defineOptions({ name: 'Workbench' });
@@ -260,10 +261,11 @@ onMounted(() => {
       class="bg-card border-border flex flex-col gap-5 rounded-xl border p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between"
     >
       <div class="flex items-center gap-4">
-        <img
-          :src="avatarUrl"
-          :alt="displayName"
-          class="border-border h-14 w-14 shrink-0 rounded-full border object-cover"
+        <UserAvatar
+          :size="56"
+          :user="userStore.userInfo"
+          :name="displayName"
+          class="border-border shrink-0 border"
         />
         <div class="min-w-0">
           <div class="flex flex-wrap items-center gap-3">

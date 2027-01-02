@@ -1,30 +1,167 @@
 <script lang="ts" setup>
 import type { VxeGridProps } from '#/adapter/vxe-table';
+import type { SearchFieldDef } from '#/components/DynamicSearchBar.vue';
+import type { ErpGridQueryParams } from '#/components/ErpListGrid.vue';
 
-import { h } from 'vue';
+import { computed, h, ref } from 'vue';
 
-import { Page, useVbenDrawer, type VbenFormProps } from '@vben/common-ui';
-import { LucideFilePenLine, LucidePrinter, LucideTrash2 } from '@vben/icons';
+import { Page, useVbenDrawer } from '@vben/common-ui';
+import {
+  IconifyIcon,
+  LucideFilePenLine,
+  LucidePlus,
+  LucidePrinter,
+  LucideTrash2,
+} from '@vben/icons';
 
-import dayjs from 'dayjs';
-import { notification } from 'ant-design-vue';
+import {
+  Button as AButton,
+  Tag as ATag,
+  message,
+  notification,
+} from 'ant-design-vue';
 
-import { useVbenVxeGrid } from '#/adapter/vxe-table';
 import {
   apiClient,
-  centsToYuan,
   fetchListSalesOrders,
   PaginationQuery,
+  type salesservicev1_SalesOrder as SalesOrder,
   salesOrderStatusList,
   salesOrderStatusToColor,
   salesOrderStatusToName,
-  type salesservicev1_SalesOrder as SalesOrder,
 } from '#/api';
-import { $t } from '#/locales';
+import ErpListGrid from '#/components/ErpListGrid.vue';
 import TableActions, { type TableAction } from '#/components/TableActions.vue';
+import { $t } from '#/locales';
+import { getCommonDateRangePresets } from '#/utils/date-presets';
 import { printSalesOrderById } from '#/utils/order-print';
 
 import SalesOrderDrawer from './sales_order-drawer.vue';
+
+const gridRef = ref<InstanceType<typeof ErpListGrid>>();
+
+const searchFields = computed<SearchFieldDef[]>(() => [
+  {
+    key: 'soNumber',
+    label: $t('page.salesOrder.soNumber'),
+    type: 'text',
+    defaultVisible: true,
+    placeholder: $t('ui.placeholder.input'),
+    widthClass: 'w-40',
+  },
+  {
+    key: 'customerCode',
+    label: $t('page.salesOrder.customerCode'),
+    type: 'text',
+    defaultVisible: true,
+    placeholder: $t('ui.placeholder.input'),
+    widthClass: 'w-36',
+  },
+  {
+    key: 'status',
+    label: $t('page.salesOrder.status'),
+    type: 'select',
+    defaultVisible: true,
+    options: salesOrderStatusList.value,
+    placeholder: $t('ui.placeholder.select'),
+    widthClass: 'w-32',
+  },
+  {
+    key: 'createdAt',
+    label: $t('ui.table.createdAt'),
+    type: 'dateRange',
+    defaultVisible: false,
+    rangeKeys: ['created_at__gte', 'created_at__lte'],
+    presets: getCommonDateRangePresets(),
+  },
+  {
+    key: 'warehouseCode',
+    label: $t('page.salesOrder.warehouseCode'),
+    type: 'text',
+    defaultVisible: false,
+    placeholder: $t('ui.placeholder.input'),
+    widthClass: 'w-36',
+  },
+  {
+    key: 'totalAmountRange',
+    label: $t('page.salesOrder.amountRangeLabel'),
+    type: 'numberRange',
+    defaultVisible: false,
+    rangeKeys: ['total_amount__gte', 'total_amount__lte'],
+    toCents: true,
+  },
+  {
+    key: 'remark',
+    label: $t('ui.table.remark'),
+    type: 'text',
+    defaultVisible: false,
+    placeholder: $t('ui.placeholder.input'),
+    widthClass: 'w-44',
+  },
+]);
+
+const columns: VxeGridProps<SalesOrder>['columns'] = [
+  { title: $t('ui.table.seq'), type: 'seq', width: 60, align: 'center' },
+  {
+    title: $t('page.salesOrder.soNumber'),
+    field: 'soNumber',
+    minWidth: 180,
+    slots: { default: 'soNumber' },
+  },
+  {
+    title: $t('page.salesOrder.customerCode'),
+    field: 'customerCode',
+    minWidth: 140,
+    slots: { default: 'customerCode' },
+  },
+  {
+    title: $t('page.salesOrder.status'),
+    field: 'status',
+    width: 110,
+    align: 'center',
+    slots: { default: 'status' },
+  },
+  {
+    title: $t('page.salesOrder.totalAmount'),
+    field: 'totalAmount',
+    width: 155,
+    align: 'right',
+    slots: { default: 'totalAmount' },
+  },
+  {
+    title: $t('ui.table.createdAt'),
+    field: 'createdAt',
+    formatter: 'formatDateTime',
+    width: 175,
+    className: 'tabular-nums',
+  },
+  {
+    title: $t('ui.table.action'),
+    field: 'action',
+    fixed: 'right',
+    slots: { default: 'action' },
+    width: 220,
+    align: 'center',
+  },
+];
+
+function queryFn({ page, pageSize, formValues }: ErpGridQueryParams) {
+  return fetchListSalesOrders(
+    new PaginationQuery({
+      paging: { page, pageSize },
+      formValues,
+    }),
+  );
+}
+
+function formatMoney(cents?: null | number | string): string {
+  const num = Number(cents ?? 0);
+  if (Number.isNaN(num)) return '0.00';
+  return (num / 100).toLocaleString('zh-CN', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}
 
 function buildActions(row: SalesOrder): TableAction[] {
   return [
@@ -56,198 +193,120 @@ function buildActions(row: SalesOrder): TableAction[] {
   ];
 }
 
-const formOptions: VbenFormProps = {
-  collapsed: false,
-  showCollapseButton: false,
-  submitOnEnter: true,
-  wrapperClass: 'grid-cols-1 md:grid-cols-2 lg:grid-cols-4',
-  schema: [
-    {
-      component: 'Input',
-      fieldName: 'soNumber',
-      label: $t('page.salesOrder.soNumber'),
-      componentProps: {
-        placeholder: $t('ui.placeholder.input'),
-        allowClear: true,
-      },
-    },
-    {
-      component: 'Input',
-      fieldName: 'customerCode',
-      label: $t('page.salesOrder.customerCode'),
-      componentProps: {
-        placeholder: $t('ui.placeholder.input'),
-        allowClear: true,
-      },
-    },
-    {
-      component: 'Select',
-      fieldName: 'status',
-      label: $t('page.salesOrder.status'),
-      componentProps: {
-        options: salesOrderStatusList,
-        placeholder: $t('ui.placeholder.select'),
-        allowClear: true,
-        showSearch: true,
-      },
-    },
-    {
-      component: 'RangePicker',
-      fieldName: 'createdAt',
-      label: $t('ui.table.createdAt'),
-      componentProps: {
-        allowClear: true,
-        presets: [
-          { label: $t('ui.dateRange.today'), value: [dayjs().startOf('day'), dayjs().endOf('day')] },
-          { label: $t('ui.dateRange.yesterday'), value: [dayjs().subtract(1, 'day').startOf('day'), dayjs().subtract(1, 'day').endOf('day')] },
-          { label: $t('ui.dateRange.thisWeek'), value: [dayjs().startOf('week'), dayjs().endOf('week')] },
-          { label: $t('ui.dateRange.lastWeek'), value: [dayjs().subtract(1, 'week').startOf('week'), dayjs().subtract(1, 'week').endOf('week')] },
-          { label: $t('ui.dateRange.thisMonth'), value: [dayjs().startOf('month'), dayjs().endOf('month')] },
-          { label: $t('ui.dateRange.lastMonth'), value: [dayjs().subtract(1, 'month').startOf('month'), dayjs().subtract(1, 'month').endOf('month')] },
-        ],
-      },
-    },
-  ],
-};
-
-const gridOptions: VxeGridProps<SalesOrder> = {
-  toolbarConfig: {
-    custom: true,
-    export: true,
-    refresh: true,
-    zoom: true,
-  },
-  height: 'auto',
-  exportConfig: {},
-  pagerConfig: {},
-  rowConfig: {
-    isHover: true,
-  },
-
-  proxyConfig: {
-    ajax: {
-      query: async ({ page }, formValues) => {
-        const { createdAt, ...rest } = formValues;
-        return await fetchListSalesOrders(
-          new PaginationQuery({
-            paging: { page: page.currentPage, pageSize: page.pageSize },
-            formValues: {
-              ...rest,
-              ...(createdAt?.length === 2
-                ? {
-                    created_at__gte: dayjs(createdAt[0]).startOf('day').format('YYYY-MM-DD HH:mm:ss'),
-                    created_at__lte: dayjs(createdAt[1]).endOf('day').format('YYYY-MM-DD HH:mm:ss'),
-                  }
-                : {}),
-            },
-          }),
-        );
-      },
-    },
-  },
-
-  columns: [
-    { title: $t('ui.table.seq'), type: 'seq', width: 50 },
-    { title: $t('page.salesOrder.soNumber'), field: 'soNumber' },
-    { title: $t('page.salesOrder.customerCode'), field: 'customerCode' },
-    {
-      title: $t('page.salesOrder.status'),
-      field: 'status',
-      slots: { default: 'status' },
-    },
-    {
-      title: $t('page.salesOrder.totalAmount'),
-      field: 'totalAmount',
-      formatter: ({ cellValue }) => centsToYuan(cellValue),
-    },
-    {
-      title: $t('ui.table.createdAt'),
-      field: 'createdAt',
-      formatter: 'formatDateTime',
-      width: 140,
-    },
-    {
-      title: $t('ui.table.action'),
-      field: 'action',
-      fixed: 'right',
-      slots: { default: 'action' },
-      width: 240,
-    },
-  ],
-};
-
-const [Grid, gridApi] = useVbenVxeGrid({ gridOptions, formOptions });
-
 const [Drawer, drawerApi] = useVbenDrawer({
   connectedComponent: SalesOrderDrawer,
-
   onOpenChange(isOpen: boolean) {
-    if (!isOpen) {
-      gridApi.reload();
-    }
+    if (!isOpen) gridRef.value?.reload();
   },
 });
 
-function openModal(create: boolean, row?: any) {
-  drawerApi.setData({ create, row });
+function handleCreate() {
+  drawerApi.setData({ create: true });
   drawerApi.open();
 }
 
-function handleCreate() {
-  openModal(true);
+function handleEdit(row: SalesOrder) {
+  drawerApi.setData({ create: false, row });
+  drawerApi.open();
 }
 
-// 编辑仅对 DRAFT 有意义（服务端也仅放行 DRAFT），其余状态一律打开详情。
-function handleEdit(row: any) {
-  openModal(false, row);
-}
-
-// 行级打印：先拉完整单据（列表行不含明细）再打印。
-async function handlePrint(row: any) {
+async function handleCopyNumber(soNumber?: string) {
+  if (!soNumber) return;
   try {
-    await printSalesOrderById(row.id);
+    await navigator.clipboard.writeText(soNumber);
+    message.success($t('page.salesOrder.copied'));
   } catch {
-    notification.error({
-      message: $t('ui.notification.operation_failed'),
-    });
+    // ignore clipboard errors
   }
 }
 
-async function handleDelete(row: any) {
+async function handlePrint(row: SalesOrder) {
+  if (!row.id) return;
+  try {
+    await printSalesOrderById(Number(row.id));
+  } catch {
+    notification.error({ message: $t('ui.notification.operation_failed') });
+  }
+}
+
+async function handleDelete(row: SalesOrder) {
+  if (!row.id) return;
   try {
     await apiClient.salesOrderService.Delete({ id: row.id });
-
-    notification.success({
-      message: $t('ui.notification.delete_success'),
-    });
-
-    await gridApi.reload();
+    notification.success({ message: $t('ui.notification.delete_success') });
+    await gridRef.value?.reload();
   } catch {
-    notification.error({
-      message: $t('ui.notification.delete_failed'),
-    });
+    notification.error({ message: $t('ui.notification.delete_failed') });
   }
 }
 </script>
 
 <template>
   <Page auto-content-height>
-    <Grid :table-title="$t('menu.sales.salesOrder')">
+    <ErpListGrid
+      ref="gridRef"
+      :columns="columns"
+      :query-fn="queryFn"
+      :search-fields="searchFields"
+      :title="$t('menu.sales.salesOrder')"
+      storage-key="erp-so-search-fields"
+    >
       <template #toolbar-tools>
-        <a-button class="mr-2" type="primary" @click="handleCreate">
+        <AButton
+          class="mr-2 inline-flex items-center gap-1"
+          type="primary"
+          @click="handleCreate"
+        >
+          <template #icon>
+            <LucidePlus class="size-4" />
+          </template>
           {{ $t('page.salesOrder.button.create') }}
-        </a-button>
+        </AButton>
+      </template>
+
+      <template #soNumber="{ row }">
+        <div class="group/code inline-flex items-center gap-1.5">
+          <button
+            type="button"
+            class="hover:text-primary cursor-pointer font-mono text-xs font-medium tracking-wide transition-colors"
+            @click="handleEdit(row)"
+          >
+            {{ row.soNumber || '—' }}
+          </button>
+          <button
+            v-if="row.soNumber"
+            type="button"
+            class="text-muted-foreground/0 hover:text-primary group-hover/code:text-muted-foreground cursor-pointer transition-colors"
+            :title="$t('page.salesOrder.soNumber')"
+            @click.stop="handleCopyNumber(row.soNumber)"
+          >
+            <IconifyIcon class="size-3.5" icon="lucide:copy" />
+          </button>
+        </div>
+      </template>
+
+      <template #customerCode="{ row }">
+        <span class="font-mono text-xs">{{ row.customerCode || '—' }}</span>
       </template>
 
       <template #status="{ row }">
-        <a-tag :color="salesOrderStatusToColor(row.status)">
+        <ATag :color="salesOrderStatusToColor(row.status)" class="!m-0">
           {{ salesOrderStatusToName(row.status) }}
-        </a-tag>
+        </ATag>
       </template>
+
+      <template #totalAmount="{ row }">
+        <span class="font-mono font-medium tabular-nums">
+          <span class="text-muted-foreground mr-0.5 text-xs">¥</span>
+          {{ formatMoney(row.totalAmount) }}
+        </span>
+      </template>
+
       <template #action="{ row }">
-        <TableActions :row="row" :actions="buildActions(row)" />
+        <TableActions :actions="buildActions(row)" :row="row" />
       </template>
-    </Grid>
+    </ErpListGrid>
+
     <Drawer />
   </Page>
 </template>

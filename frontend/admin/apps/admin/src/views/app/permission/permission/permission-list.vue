@@ -1,25 +1,24 @@
-<script lang="ts" setup>
+﻿<script lang="ts" setup>
 import type { VxeGridProps } from '#/adapter/vxe-table';
 
 import { h, watch } from 'vue';
 
 import { useVbenDrawer, type VbenFormProps } from '@vben/common-ui';
-import { LucideFilePenLine, LucideTrash2 } from '@vben/icons';
+import { LucideFilePenLine, LucidePlus, LucideTrash2 } from '@vben/icons';
 import { isEqual } from '@vben/utils';
 
-import { notification } from 'ant-design-vue';
+import { Button, notification, Popconfirm, Tag, TypographyText } from 'ant-design-vue';
 
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
-import TableAddButton from '#/components/TableAddButton.vue';
 import TableExportButton from '#/components/TableExportButton.vue';
 import {
-  apiClient,
-  type permissionservicev1_Permission as Permission,
   statusList,
   statusToColor,
   statusToName,
+  useDeletePermission,
   useSyncPermissions,
 } from '#/api';
+import { type permissionservicev1_Permission as Permission } from '#/api';
 import { $t } from '#/locales';
 import TableActions from '#/components/TableActions.vue';
 import type { TableAction } from '#/components/TableActions.vue';
@@ -27,12 +26,12 @@ import { usePermissionViewStore } from '#/views/app/permission/permission/permis
 
 import PermissionDrawer from './permission-drawer.vue';
 
-const { isPending: isSyncing } = useSyncPermissions();
+const { mutateAsync: deletePermission } = useDeletePermission();
+const { mutateAsync: syncPermissions, isPending: isSyncing } = useSyncPermissions();
 const permissionViewStore = usePermissionViewStore();
 
 const formOptions: VbenFormProps = {
   // 默认展开
-  collapsed: false,
   // 控制表单是否显示折叠按钮
   showCollapseButton: false,
   // 按下回车时是否提交表单
@@ -95,11 +94,6 @@ const gridOptions: VxeGridProps<Permission> = {
   proxyConfig: {
     ajax: {
       query: async ({ page }, formValues) => {
-        console.log(
-          'permission list query:',
-          formValues,
-          permissionViewStore.currentGroupId,
-        );
 
         return await permissionViewStore.fetchPermissionList(
           permissionViewStore.currentGroupId,
@@ -117,14 +111,21 @@ const gridOptions: VxeGridProps<Permission> = {
       field: 'name',
       fixed: 'left',
       align: 'left',
+      slots: { default: 'name' },
     },
     {
       title: $t('page.permission.code'),
       field: 'code',
       fixed: 'left',
       align: 'left',
+      minWidth: 210,
+      slots: { default: 'code' },
     },
-    { title: $t('page.permission.groupName'), field: 'groupName' },
+    {
+      title: $t('page.permission.groupName'),
+      field: 'groupName',
+      slots: { default: 'groupName' },
+    },
     {
       title: $t('ui.table.status'),
       field: 'status',
@@ -136,13 +137,20 @@ const gridOptions: VxeGridProps<Permission> = {
       field: 'action',
       fixed: 'right',
       slots: { default: 'action' },
-      width: 200,
+      width: 140,
     },
   ],
 };
 
-const exportFetcher = (page: number, pageSize: number) =>
-  permissionViewStore.fetchPermissionList(permissionViewStore.currentGroupId, page, pageSize, {});
+const exportFetcher = async (page: number, pageSize: number) => {
+  const res = await permissionViewStore.fetchPermissionList(
+    permissionViewStore.currentGroupId,
+    page,
+    pageSize,
+    {},
+  );
+  return { items: res.items, total: Number(res.total ?? 0) };
+};
 
 const [Grid, gridApi] = useVbenVxeGrid({ gridOptions, formOptions });
 
@@ -168,30 +176,30 @@ function openDrawer(create: boolean, row?: any) {
 
 /* 创建 */
 function handleCreate() {
-  console.log('创建');
-
-  openDrawer(true);
+  // 新建权限点默认归属左侧当前选中的分组（issue #20）
+  openDrawer(true, {
+    groupId: permissionViewStore.currentGroupId ?? undefined,
+  });
 }
 
 /* 编辑 */
 function handleEdit(row: any) {
-  console.log('编辑', row);
   openDrawer(false, row);
 }
 
 /* 删除 */
 async function handleDelete(row: any) {
-  console.log('删除', row);
 
   try {
-    await apiClient.permissionService.Delete({ id: row.id });
+    await deletePermission({ id: row.id });
 
     notification.success({
       message: $t('ui.notification.delete_success'),
     });
 
     await gridApi.reload();
-  } catch {
+  } catch (error) {
+    console.error('Failed to delete permission:', error);
     notification.error({
       message: $t('ui.notification.delete_failed'),
     });
@@ -200,16 +208,16 @@ async function handleDelete(row: any) {
 
 /* 同步权限 */
 async function handleSyncPermissions() {
-  console.log('同步');
 
   try {
-    await apiClient.permissionService.SyncPermissions({});
+    await syncPermissions();
     permissionViewStore.reloadGroupList();
 
     notification.success({
       message: $t('ui.notification.sync_success'),
     });
-  } catch {
+  } catch (error) {
+    console.error('Failed to sync permissions:', error);
     notification.error({
       message: $t('ui.notification.sync_failed'),
     });
@@ -253,9 +261,24 @@ function buildRowActions(): TableAction[] {
 </script>
 
 <template>
-  <Grid :table-title="$t('menu.permission.permission')">
+  <Grid>
+    <template #table-title>
+      <span
+        v-if="permissionViewStore.currentGroup"
+        class="inline-flex items-center gap-2 text-sm font-medium"
+      >
+        <span>{{ permissionViewStore.currentGroup.name }}</span>
+        <span
+          v-if="permissionViewStore.currentGroup.module"
+          class="inline-flex items-center rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[11px] font-normal text-slate-600 dark:border-[#2a394f] dark:bg-[#131c2e] dark:text-slate-400"
+        >
+          {{ permissionViewStore.currentGroup.module }}
+        </span>
+      </span>
+      <span v-else>{{ $t('menu.permission.permission') }}</span>
+    </template>
     <template #toolbar-tools>
-      <a-popconfirm
+      <Popconfirm
         :cancel-text="$t('ui.button.cancel')"
         :ok-text="$t('ui.button.ok')"
         :title="
@@ -265,17 +288,43 @@ function buildRowActions(): TableAction[] {
         "
         @confirm="() => handleSyncPermissions()"
       >
-        <a-button class="gowind-btn-warning-outline mr-2" :loading="isSyncing">
+        <Button class="gowind-btn-warning-outline mr-2" :loading="isSyncing">
           {{ $t('page.permission.button.syncPermissions') }}
-        </a-button>
-      </a-popconfirm>
+        </Button>
+      </Popconfirm>
           <TableExportButton :fetcher="exportFetcher" :columns="gridOptions.columns" filename="export" />
-          <TableAddButton @click="handleCreate" />
+          <Button type="primary" class="mr-2 whitespace-nowrap" @click="handleCreate">
+            <template #icon>
+              <LucidePlus />
+            </template>
+            {{ $t('ui.button.add') }}
+          </Button>
+    </template>
+    <template #name="{ row }">
+      <span v-if="row.name" class="font-medium">{{ row.name }}</span>
+      <span v-else class="text-slate-400">-</span>
+    </template>
+    <template #code="{ row }">
+      <TypographyText
+        v-if="row.code"
+        :copyable="{ text: row.code }"
+        class="!mb-0 inline-flex items-center rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-xs text-slate-700 dark:border-[#2a394f] dark:bg-[#131c2e] dark:text-slate-300"
+      >
+        {{ row.code }}
+      </TypographyText>
+      <span v-else class="text-slate-400">-</span>
+    </template>
+    <template #groupName="{ row }">
+      <span v-if="row.groupName" class="text-slate-600 dark:text-slate-300">
+        {{ row.groupName }}
+      </span>
+      <span v-else class="text-slate-400">-</span>
     </template>
     <template #status="{ row }">
-      <a-tag :color="statusToColor(row.status)">
+      <Tag v-if="row.status" :color="statusToColor(row.status)">
         {{ statusToName(row.status) }}
-      </a-tag>
+      </Tag>
+      <span v-else class="text-slate-400">-</span>
     </template>
     <template #action="{ row }">
       <TableActions :row="row" :actions="buildRowActions()" />

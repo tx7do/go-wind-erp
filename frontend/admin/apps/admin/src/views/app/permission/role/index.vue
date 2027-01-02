@@ -1,34 +1,45 @@
-<script lang="ts" setup>
+﻿<script lang="ts" setup>
 import type { VxeGridProps } from '#/adapter/vxe-table';
 
-import { h } from 'vue';
+import { computed, h } from 'vue';
 
 import { Page, useVbenDrawer, type VbenFormProps } from '@vben/common-ui';
-import { LucideFilePenLine, LucideTrash2 } from '@vben/icons';
+import { LucideFilePenLine, LucidePlus, LucideTrash2 } from '@vben/icons';
 
-import { notification } from 'ant-design-vue';
+import { Button, notification, Tag, TypographyText } from 'ant-design-vue';
+import dayjs from 'dayjs';
 
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
+import { useUserStore } from '@vben/stores';
 import {
-  apiClient,
+  dataScopeToColor,
   fetchListRoles,
   PaginationQuery,
-  type permissionservicev1_Role as Role,
+  roleDataScopeToName,
   statusList,
   statusToColor,
   statusToName,
+  useDeleteRole,
 } from '#/api';
+import { type permissionservicev1_Role as Role } from '#/api';
 import { $t } from '#/locales';
 import TableActions from '#/components/TableActions.vue';
 import type { TableAction } from '#/components/TableActions.vue';
-import TableAddButton from '#/components/TableAddButton.vue';
 import TableExportButton from '#/components/TableExportButton.vue';
 
 import RoleDrawer from './role-drawer.vue';
 
+const { mutateAsync: deleteRole } = useDeleteRole();
+
+// 角色值（code）仅平台管理员可见/可搜——其余用户的角色码由系统生成，
+// 页面不再展示与维护（issue #14）。
+const userStore = useUserStore();
+const isPlatformAdmin = computed(() =>
+  (userStore.userInfo?.roles ?? []).includes('platform:admin'),
+);
+
 const formOptions: VbenFormProps = {
   // 默认展开
-  collapsed: false,
   // 控制表单是否显示折叠按钮
   showCollapseButton: false,
   // 按下回车时是否提交表单
@@ -43,15 +54,19 @@ const formOptions: VbenFormProps = {
         allowClear: true,
       },
     },
-    {
-      component: 'Input',
-      fieldName: 'code',
-      label: $t('page.role.code'),
-      componentProps: {
-        placeholder: $t('ui.placeholder.input'),
-        allowClear: true,
-      },
-    },
+    ...(isPlatformAdmin.value
+      ? [
+          {
+            component: 'Input',
+            fieldName: 'code',
+            label: $t('page.role.code'),
+            componentProps: {
+              placeholder: $t('ui.placeholder.input'),
+              allowClear: true,
+            },
+          },
+        ]
+      : []),
     {
       component: 'Select',
       fieldName: 'status',
@@ -87,7 +102,6 @@ const gridOptions: VxeGridProps<Role> = {
   proxyConfig: {
     ajax: {
       query: async ({ page }, formValues) => {
-        console.log('query:', formValues);
 
         return await fetchListRoles(
           new PaginationQuery({
@@ -100,30 +114,64 @@ const gridOptions: VxeGridProps<Role> = {
   },
 
   columns: [
-    { title: $t('ui.table.seq'), type: 'seq', width: 50 },
-    { title: $t('page.role.name'), field: 'name' },
-    { title: $t('page.role.code'), field: 'code' },
-    { title: $t('page.role.parentName'), field: 'parentName' },
-    { title: $t('page.role.tenantName'), field: 'tenantName' },
+    {
+      title: $t('page.role.name'),
+      field: 'name',
+      slots: { default: 'name' },
+      minWidth: 170,
+    },
+    ...(isPlatformAdmin.value
+      ? [
+          {
+            title: $t('page.role.code'),
+            field: 'code',
+            slots: { default: 'code' },
+            minWidth: 220,
+          },
+        ]
+      : []),
+    {
+      title: $t('page.role.parentName'),
+      field: 'parentName',
+      slots: { default: 'parentName' },
+      minWidth: 130,
+    },
+    {
+      title: $t('page.role.tenantName'),
+      field: 'tenantName',
+      slots: { default: 'tenantName' },
+      minWidth: 150,
+    },
     {
       title: $t('ui.table.status'),
       field: 'status',
       slots: { default: 'status' },
       width: 95,
     },
-    { title: $t('ui.table.description'), field: 'description' },
+    {
+      title: $t('page.role.dataScope'),
+      field: 'dataScope',
+      slots: { default: 'dataScope' },
+      width: 120,
+    },
+    {
+      title: $t('ui.table.description'),
+      field: 'description',
+      slots: { default: 'description' },
+      minWidth: 220,
+    },
     {
       title: $t('ui.table.createdAt'),
       field: 'createdAt',
-      formatter: 'formatDateTime',
-      width: 140,
+      slots: { default: 'createdAt' },
+      width: 168,
     },
     {
       title: $t('ui.table.action'),
       field: 'action',
       fixed: 'right',
       slots: { default: 'action' },
-      width: 200,
+      width: 140,
     },
   ],
 };
@@ -155,30 +203,28 @@ function openDrawer(create: boolean, row?: any) {
 
 /* 创建 */
 function handleCreate() {
-  console.log('创建');
 
   openDrawer(true);
 }
 
 /* 编辑 */
 function handleEdit(row: any) {
-  console.log('编辑', row);
   openDrawer(false, row);
 }
 
 /* 删除 */
 async function handleDelete(row: any) {
-  console.log('删除', row);
 
   try {
-    await apiClient.roleService.Delete({ id: row.id });
+    await deleteRole({ id: row.id });
 
     notification.success({
       message: $t('ui.notification.delete_success'),
     });
 
     await gridApi.reload();
-  } catch {
+  } catch (error) {
+    console.error('Failed to delete role:', error);
     notification.error({
       message: $t('ui.notification.delete_failed'),
     });
@@ -215,12 +261,63 @@ function buildRowActions(): TableAction[] {
     <Grid :table-title="$t('menu.permission.role')">
       <template #toolbar-tools>
         <TableExportButton :fetcher="exportFetcher" :columns="gridOptions.columns" filename="roles" />
-        <TableAddButton @click="handleCreate" />
+        <Button type="primary" class="mr-2 whitespace-nowrap" @click="handleCreate">
+          <template #icon>
+            <LucidePlus />
+          </template>
+          {{ $t('ui.button.add') }}
+        </Button>
+      </template>
+      <template #name="{ row }">
+        <span v-if="row.name" class="font-medium">{{ row.name }}</span>
+        <span v-else class="text-slate-400">-</span>
+      </template>
+      <template #code="{ row }">
+        <TypographyText
+          v-if="row.code"
+          :copyable="{ text: row.code }"
+          class="!mb-0 inline-flex items-center rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-xs text-slate-700 dark:border-[#2a394f] dark:bg-[#131c2e] dark:text-slate-300"
+        >
+          {{ row.code }}
+        </TypographyText>
+        <span v-else class="text-slate-400">-</span>
+      </template>
+      <template #parentName="{ row }">
+        <span v-if="row.parentName">{{ row.parentName }}</span>
+        <span v-else class="text-slate-400">-</span>
+      </template>
+      <template #tenantName="{ row }">
+        <span v-if="row.tenantName">{{ row.tenantName }}</span>
+        <span v-else class="text-slate-400">-</span>
       </template>
       <template #status="{ row }">
-        <a-tag :color="statusToColor(row.status)">
+        <Tag v-if="row.status" :color="statusToColor(row.status)">
           {{ statusToName(row.status) }}
-        </a-tag>
+        </Tag>
+        <span v-else class="text-slate-400">-</span>
+      </template>
+      <template #dataScope="{ row }">
+        <span
+          v-if="
+            !row.dataScope ||
+            row.dataScope === 'UNSPECIFIED' ||
+            row.dataScope === 'DATA_SCOPE_UNSPECIFIED'
+          "
+          class="text-slate-400"
+        >-</span>
+        <Tag v-else :color="dataScopeToColor(row.dataScope)">
+          {{ roleDataScopeToName(row.dataScope) }}
+        </Tag>
+      </template>
+      <template #description="{ row }">
+        <span v-if="row.description">{{ row.description }}</span>
+        <span v-else class="text-slate-400">-</span>
+      </template>
+      <template #createdAt="{ row }">
+        <span v-if="row.createdAt" class="font-mono text-xs tabular-nums">
+          {{ dayjs(row.createdAt).format('YYYY-MM-DD HH:mm:ss') }}
+        </span>
+        <span v-else class="text-slate-400">-</span>
       </template>
       <template #action="{ row }">
         <TableActions :row="row" :actions="buildRowActions()" />

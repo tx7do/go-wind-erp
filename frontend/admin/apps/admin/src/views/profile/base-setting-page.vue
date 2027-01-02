@@ -6,7 +6,9 @@ import { $t } from '@vben/locales';
 import { preferences } from '@vben/preferences';
 import { useUserStore } from '@vben/stores';
 
-import { Col, notification, Row, Upload } from 'ant-design-vue';
+import { Button as AButton, Col, notification, Row, Upload } from 'ant-design-vue';
+
+import UserAvatar from '#/components/UserAvatar/index.vue';
 
 import { useVbenForm } from '#/adapter/form';
 import {
@@ -24,7 +26,7 @@ const submitLoading = ref(false);
 const userStore = useUserStore();
 
 const avatar = computed(() => {
-  return data.value?.avatar || preferences.app.defaultAvatar;
+  return data.value?.avatar || undefined;
 });
 
 async function refreshProfile() {
@@ -187,7 +189,14 @@ reload();
       <Col :span="10">
         <div class="change-avatar">
           <div class="mb-2">{{ $t('page.user.table.avatar') }}</div>
-          <img :src="avatar" :alt="$t('page.user.table.avatar')" />
+          <div class="mb-3">
+            <UserAvatar
+              :size="112"
+              :src="avatar"
+              :user="data"
+              class="border border-border"
+            />
+          </div>
           <Upload
             :custom-request="handleUploadAvatar"
             :show-upload-list="false"

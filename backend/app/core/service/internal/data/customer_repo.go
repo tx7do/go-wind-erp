@@ -239,9 +239,8 @@ func (r *CustomerRepo) Delete(ctx context.Context, req *salesV1.DeleteCustomerRe
 
 // GetByCode 按编码取客户（信用额度校验用）；不存在返回 nil, nil。
 func (r *CustomerRepo) GetByCode(ctx context.Context, code string) (*salesV1.Customer, error) {
-	tid, _ := maybeTenantFromViewer(ctx)
 	row, err := r.entClient.Client().Customer.Query().
-		Where(customer.TenantIDEQ(tid), customer.CodeEQ(code)).
+		Where(customer.CodeEQ(code)).
 		Only(ctx)
 	if err != nil {
 		if ent.IsNotFound(err) {

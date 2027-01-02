@@ -205,11 +205,12 @@ func (r *PaymentRepo) Create(ctx context.Context, req *financeV1.CreatePaymentRe
 
 // ListApplied 全部已入账付款（对账单核销行用）。
 func (r *PaymentRepo) ListApplied(ctx context.Context) ([]*financeV1.Payment, error) {
-	tid, _ := maybeTenantFromViewer(ctx)
-	rows, err := r.entClient.Client().Payment.Query().
-		Where(payment.TenantIDEQ(tid), payment.StatusEQ(payment.StatusApplied)).
-		Order(ent.Asc(payment.FieldID)).
-		All(ctx)
+	q := r.entClient.Client().Payment.Query().
+		Where(payment.StatusEQ(payment.StatusApplied))
+	if tid, hasTenant := maybeTenantFromViewer(ctx); hasTenant {
+		q = q.Where(payment.TenantIDEQ(tid))
+	}
+	rows, err := q.Order(ent.Asc(payment.FieldID)).All(ctx)
 	if err != nil {
 		r.log.Errorf("list applied payments failed: %s", err.Error())
 		return nil, financeV1.ErrorInternalServerError("list applied payments failed")

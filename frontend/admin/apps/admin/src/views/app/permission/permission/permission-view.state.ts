@@ -1,10 +1,13 @@
-import { defineStore } from 'pinia';
+﻿import { defineStore } from 'pinia';
 
+import {
+  type permissionservicev1_ListPermissionGroupResponse as ListPermissionGroupResponse,
+  type permissionservicev1_ListPermissionResponse as ListPermissionResponse,
+  type permissionservicev1_PermissionGroup as PermissionGroup,
+} from '#/api';
 import {
   fetchListPermissionGroups,
   fetchListPermissions,
-  type permissionservicev1_ListPermissionGroupResponse as ListPermissionGroupResponse,
-  type permissionservicev1_ListPermissionResponse as ListPermissionResponse,
   PaginationQuery,
 } from '#/api';
 
@@ -16,7 +19,8 @@ interface PermissionViewState {
   needReloadGroupList: boolean; // 是否需要重新加载分组列表
   needReloadPermissionList: boolean; // 是否需要重新加载权限列表
 
-  currentGroupId: null | number; // 当前选中的分组ID
+  currentGroupId: null | string; // 当前选中的分组ID
+  currentGroup: null | PermissionGroup; // 当前选中的分组对象
   groupList: ListPermissionGroupResponse; // 权限分组列表
   permList: ListPermissionResponse; // 权限列表
 }
@@ -27,11 +31,12 @@ interface PermissionViewState {
 export const usePermissionViewStore = defineStore('permission-view', {
   state: (): PermissionViewState => ({
     currentGroupId: null,
+    currentGroup: null,
     loading: false,
     needReloadGroupList: false,
     needReloadPermissionList: false,
-    groupList: { items: [], total: 0 },
-    permList: { items: [], total: 0 },
+    groupList: { items: [], total: '0' },
+    permList: { items: [], total: '0' },
   }),
 
   actions: {
@@ -63,14 +68,14 @@ export const usePermissionViewStore = defineStore('permission-view', {
     },
 
     /**
-     * 根据分组ID获取权限列表
+     * 根据分组ID获取权限列表（对齐 react / vue-element：未选分组不加载）
      * @param groupId 分组ID
      * @param currentPage
      * @param pageSize
      * @param formValues
      */
     async fetchPermissionList(
-      groupId: null | number,
+      groupId: null | string,
       currentPage: number,
       pageSize: number,
       formValues: any,
@@ -104,24 +109,27 @@ export const usePermissionViewStore = defineStore('permission-view', {
     /**
      * 设置当前选中的分组ID，并联动刷新权限列表
      * @param groupId 分组ID
+     * @param group 分组对象
      */
-    async setCurrentGroupId(groupId: number) {
+    async setCurrentGroupId(groupId: string, group?: null | PermissionGroup) {
       this.currentGroupId = groupId; // 更新当前选中的分组ID
+      this.currentGroup = groupId ? (group ?? null) : null;
       this.needReloadPermissionList = true;
     },
 
     resetGroupList() {
-      this.groupList = { items: [], total: 0 };
+      this.groupList = { items: [], total: '0' };
     },
 
     resetPermissionList() {
-      this.permList = { items: [], total: 0 };
+      this.permList = { items: [], total: '0' };
     },
 
     reloadGroupList() {
-      this.groupList = { items: [], total: 0 };
-      this.permList = { items: [], total: 0 };
-      this.currentGroupId = 0;
+      this.groupList = { items: [], total: '0' };
+      this.permList = { items: [], total: '0' };
+      this.currentGroupId = '';
+      this.currentGroup = null;
       this.needReloadGroupList = true;
       this.needReloadPermissionList = true;
     },

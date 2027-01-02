@@ -1,32 +1,51 @@
-<script lang="ts" setup>
+﻿<script lang="ts" setup>
 import type { VxeGridProps } from '#/adapter/vxe-table';
 
-import { Page, type VbenFormProps } from '@vben/common-ui';
+import { type VbenFormProps } from '@vben/common-ui';
 
 import dayjs from 'dayjs';
 
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
 import {
   fetchListUserInbox,
-  type internal_messageservicev1_InternalMessageRecipient as InternalMessageRecipient,
   internalMessageRecipientStatusColor,
   internalMessageRecipientStatusLabel,
+  internalMessageRecipientStatusList,
   PaginationQuery,
 } from '#/api';
+import { type internal_messageservicev1_InternalMessageRecipient as InternalMessageRecipient } from '#/api';
 import { $t } from '#/locales';
 
 const props = defineProps({
-  userId: { type: Number, default: undefined },
+  userId: { type: String, default: undefined },
 });
 
 const formOptions: VbenFormProps = {
   // 默认展开
-  collapsed: false,
   // 控制表单是否显示折叠按钮
   showCollapseButton: false,
   // 按下回车时是否提交表单
   submitOnEnter: true,
   schema: [
+    {
+      component: 'Input',
+      fieldName: 'title',
+      label: $t('page.internalMessage.title'),
+      componentProps: {
+        placeholder: $t('ui.placeholder.input'),
+        allowClear: true,
+      },
+    },
+    {
+      component: 'Select',
+      fieldName: 'status',
+      label: $t('ui.table.status'),
+      componentProps: {
+        allowClear: true,
+        options: internalMessageRecipientStatusList,
+        placeholder: $t('ui.placeholder.select'),
+      },
+    },
     {
       component: 'RangePicker',
       fieldName: 'createdAt',
@@ -87,7 +106,6 @@ const gridOptions: VxeGridProps<InternalMessageRecipient> = {
   proxyConfig: {
     ajax: {
       query: async ({ page }, formValues) => {
-        console.log('query:', formValues);
 
         let startTime: any;
         let endTime: any;
@@ -101,7 +119,6 @@ const gridOptions: VxeGridProps<InternalMessageRecipient> = {
           endTime = dayjs(formValues.createdAt[1]).format(
             'YYYY-MM-DD HH:mm:ss',
           );
-          console.log(startTime, endTime);
         }
 
         return await fetchListUserInbox(
@@ -145,7 +162,7 @@ const [Grid] = useVbenVxeGrid({ gridOptions, formOptions });
 </script>
 
 <template>
-  <Page auto-content-height>
+  <div class="h-full min-h-0">
     <Grid>
       <template #status="{ row }">
         <a-tag :color="internalMessageRecipientStatusColor(row.status)">
@@ -156,5 +173,5 @@ const [Grid] = useVbenVxeGrid({ gridOptions, formOptions });
         <span> {{ row.osName }} {{ row.browserName }}</span>
       </template>
     </Grid>
-  </Page>
+  </div>
 </template>

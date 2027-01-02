@@ -1,13 +1,12 @@
-<script lang="ts" setup>
+﻿<script lang="ts" setup>
 import type { VxeGridProps } from '#/adapter/vxe-table';
 
-import { Page, type VbenFormProps } from '@vben/common-ui';
+import { type VbenFormProps } from '@vben/common-ui';
 
 import dayjs from 'dayjs';
 
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
 import {
-  type auditservicev1_ApiAuditLog as ApiAuditLog,
   fetchListApiAuditLogs,
   httpMethodTagColor,
   methodList,
@@ -16,15 +15,15 @@ import {
   successToColor,
   successToNameWithStatusCode,
 } from '#/api';
+import { type auditservicev1_ApiAuditLog as ApiAuditLog } from '#/api';
 import { $t } from '#/locales';
 
 const props = defineProps({
-  userId: { type: Number, default: undefined },
+  userId: { type: String, default: undefined },
 });
 
 const formOptions: VbenFormProps = {
   // 默认展开
-  collapsed: false,
   // 控制表单是否显示折叠按钮
   showCollapseButton: false,
   // 按下回车时是否提交表单
@@ -133,7 +132,6 @@ const gridOptions: VxeGridProps<ApiAuditLog> = {
   proxyConfig: {
     ajax: {
       query: async ({ page }, formValues) => {
-        console.log('query:', formValues);
 
         let startTime: any;
         let endTime: any;
@@ -147,7 +145,6 @@ const gridOptions: VxeGridProps<ApiAuditLog> = {
           endTime = dayjs(formValues.createdAt[1]).format(
             'YYYY-MM-DD HH:mm:ss',
           );
-          console.log(startTime, endTime);
         }
 
         return await fetchListApiAuditLogs(
@@ -213,7 +210,7 @@ const [Grid] = useVbenVxeGrid({ gridOptions, formOptions });
 </script>
 
 <template>
-  <Page auto-content-height>
+  <div class="h-full min-h-0">
     <Grid>
       <template #success="{ row }">
         <a-tag :color="successToColor(row.success)">
@@ -229,11 +226,11 @@ const [Grid] = useVbenVxeGrid({ gridOptions, formOptions });
         </a-tag>
       </template>
       <template #geoLocation="{ row }">
-        {{ row.geoLocation.province }} {{ row.geoLocation.city }}
+        {{ row.geoLocation?.province }} {{ row.geoLocation?.city }}
       </template>
       <template #platform="{ row }">
-        {{ row.deviceInfo.osName }} {{ row.deviceInfo.browserName }}
+        {{ row.deviceInfo?.osName }} {{ row.deviceInfo?.browserName }}
       </template>
     </Grid>
-  </Page>
+  </div>
 </template>

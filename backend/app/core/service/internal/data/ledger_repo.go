@@ -243,19 +243,21 @@ func (r *JournalRepo) ListJournal(
 	if req == nil {
 		return nil, financeV1.ErrorBadRequest("invalid parameter")
 	}
-	tid, _ := maybeTenantFromViewer(ctx)
+	tid, hasTenant := maybeTenantFromViewer(ctx)
 
-	q := r.entClient.Client().JournalEntry.Query().
-		Where(journalentry.TenantIDEQ(tid))
+	q := r.entClient.Client().JournalEntry.Query()
+	if hasTenant {
+		q = q.Where(journalentry.TenantIDEQ(tid))
+	}
 
 	// 科目过滤：先查命中行所属凭证 ID 集合再过滤头。
 	if code := req.GetAccountCode(); code != "" {
-		entryIDs, err := r.entClient.Client().JournalLine.Query().
-			Where(
-				journalline.TenantIDEQ(tid),
-				journalline.AccountCodeEQ(code),
-			).
-			IDs(ctx)
+		lq := r.entClient.Client().JournalLine.Query().
+			Where(journalline.AccountCodeEQ(code))
+		if hasTenant {
+			lq = lq.Where(journalline.TenantIDEQ(tid))
+		}
+		entryIDs, err := lq.IDs(ctx)
 		if err != nil || len(entryIDs) == 0 {
 			return &financeV1.ListJournalEntryResponse{Total: 0, Items: []*financeV1.JournalEntry{}}, nil
 		}
@@ -351,12 +353,14 @@ func (r *JournalRepo) TrialBalance(
 	ctx context.Context,
 	req *financeV1.GetTrialBalanceRequest,
 ) (*financeV1.TrialBalanceResponse, error) {
-	tid, _ := maybeTenantFromViewer(ctx)
+	tid, hasTenant := maybeTenantFromViewer(ctx)
 
 	// 范围内凭证集合（日期过滤在 Go 侧——entry_date 可空，口径与流水页一致）。
-	entryRows, err := r.entClient.Client().JournalEntry.Query().
-		Where(journalentry.TenantIDEQ(tid)).
-		All(ctx)
+	eq := r.entClient.Client().JournalEntry.Query()
+	if hasTenant {
+		eq = eq.Where(journalentry.TenantIDEQ(tid))
+	}
+	entryRows, err := eq.All(ctx)
 	if err != nil {
 		return nil, financeV1.ErrorInternalServerError("query journal entries failed")
 	}
@@ -382,11 +386,12 @@ func (r *JournalRepo) TrialBalance(
 		Debit       int64  `sql:"debit"`
 		Credit      int64  `sql:"credit"`
 	}
-	if err := r.entClient.Client().JournalLine.Query().
-		Where(
-			journalline.TenantIDEQ(tid),
-			journalline.EntryIDIn(entryIDs...),
-		).
+	jlq := r.entClient.Client().JournalLine.Query().
+		Where(journalline.EntryIDIn(entryIDs...))
+	if hasTenant {
+		jlq = jlq.Where(journalline.TenantIDEQ(tid))
+	}
+	if err := jlq.
 		Modify(func(se *sql.Selector) {
 			se.Select(
 				sql.As(se.C(journalline.FieldAccountCode), "account_code"),
@@ -472,11 +477,13 @@ func (r *JournalRepo) AccountNetInRange(
 	accountCode string,
 	from, to time.Time,
 ) (debit, credit int64, err error) {
-	tid, _ := maybeTenantFromViewer(ctx)
+	tid, hasTenant := maybeTenantFromViewer(ctx)
 
-	entryRows, err := r.entClient.Client().JournalEntry.Query().
-		Where(journalentry.TenantIDEQ(tid)).
-		All(ctx)
+	eq := r.entClient.Client().JournalEntry.Query()
+	if hasTenant {
+		eq = eq.Where(journalentry.TenantIDEQ(tid))
+	}
+	entryRows, err := eq.All(ctx)
 	if err != nil {
 		return 0, 0, financeV1.ErrorInternalServerError("query journal entries failed")
 	}
@@ -498,12 +505,15 @@ func (r *JournalRepo) AccountNetInRange(
 		Debit  int64 `sql:"debit"`
 		Credit int64 `sql:"credit"`
 	}
-	if err := r.entClient.Client().JournalLine.Query().
+	jlq := r.entClient.Client().JournalLine.Query().
 		Where(
-			journalline.TenantIDEQ(tid),
 			journalline.AccountCodeEQ(accountCode),
 			journalline.EntryIDIn(ids...),
-		).
+		)
+	if hasTenant {
+		jlq = jlq.Where(journalline.TenantIDEQ(tid))
+	}
+	if err := jlq.
 		Modify(func(se *sql.Selector) {
 			se.Select(
 				sql.As(sql.Sum(se.C(journalline.FieldDebit)), "debit"),

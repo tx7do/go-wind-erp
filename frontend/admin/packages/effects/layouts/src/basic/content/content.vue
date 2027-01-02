@@ -30,7 +30,7 @@ function getTransitionName(_route: RouteLocationNormalizedLoaded) {
   }
 
   // 标签页未启用或者未开启缓存，则使用全局配置动画
-  if (!tabbar.enable || !keepAlive) {
+  if (!tabbar.enable || !keepAlive.value) {
     return transitionName;
   }
 
@@ -42,6 +42,12 @@ function getTransitionName(_route: RouteLocationNormalizedLoaded) {
   // const inTabs = getCachedTabs.value.includes(route.name as string);
 
   // return inTabs && route.meta.loaded ? undefined : transitionName;
+  // 标签页启用且开启缓存时禁用页面切换动画，避免 Vue 3.5 Transition(mode="out-in")
+  // + KeepAlive + 多根节点 Fragment 页面切换时报错 parentNode 导致白屏
+  if (tabbar.enable && keepAlive.value) {
+    return undefined;
+  }
+
   return transitionName;
 }
 
@@ -90,7 +96,7 @@ function transformComponent(
   <div class="relative h-full">
     <IFrameRouterView />
     <RouterView v-slot="{ Component, route }">
-      <Transition :name="getTransitionName(route)" appear mode="out-in">
+      <Transition :name="getTransitionName(route)" appear>
         <KeepAlive
           v-if="keepAlive"
           :exclude="getExcludeCachedTabs"

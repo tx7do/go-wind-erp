@@ -1,36 +1,49 @@
-<script lang="ts" setup>
+﻿<script lang="ts" setup>
 import { computed, ref } from 'vue';
 
 import { useVbenDrawer } from '@vben/common-ui';
 import { useFormCloseGuard } from '#/composables/use-form-close-guard';
 import { $t } from '@vben/locales';
 
-import { notification } from 'ant-design-vue';
+import { notification, Tabs, TabPane } from 'ant-design-vue';
 
 import { useVbenForm } from '#/adapter/form';
 import {
-  apiClient,
   buildMenuTree,
   buildPermissionGroupTree,
   fetchListApis,
   fetchListMenus,
   fetchListPermissionGroups,
-  makeUpdateMask,
   PaginationQuery,
   statusList,
+  useCreatePermission,
+  useUpdatePermission,
 } from '#/api';
 import { deepClone, extractLeafIds } from '#/utils';
 
+function filterIds(ids: any[]): string[] {
+  return ids
+    .map((id) => String(id))
+    .filter((id) => id !== '' && !id.startsWith('module_'));
+}
+
 import PermissionCheckTree from './permission-check-tree.vue';
 
-const data = ref();
+const { mutateAsync: createPermission } = useCreatePermission();
+const { mutateAsync: updatePermission } = useUpdatePermission();
 
-// 菜单/API 勾选树数据：抽屉打开时拉取，提交时用 treeData 做叶子交集/数字过滤，
-// 剥离父节点（菜单目录/API 模块分组）的 key，避免父子联动下父 ID 混入提交。
+const data = ref();
+const activeTab = ref<'apis' | 'menus'>('menus');
+
 const menuTreeData = ref<any[]>([]);
 const menuTreeLoading = ref(false);
+const menuIds = ref<any[]>([]);
+const menuTreeRef = ref<InstanceType<typeof PermissionCheckTree>>();
+
 const apiTreeData = ref<any[]>([]);
 const apiTreeLoading = ref(false);
+const apiIds = ref<any[]>([]);
+const apiTreeRef = ref<InstanceType<typeof PermissionCheckTree>>();
 
 const getTitle = computed(() =>
   data.value?.create
@@ -38,18 +51,60 @@ const getTitle = computed(() =>
     : $t('ui.modal.update', { moduleName: $t('page.permission.moduleName') }),
 );
 
-/** 菜单树 → 勾选树节点（key=菜单 ID，title=meta.title 兜底 name） */
+function collectAllKeys(nodes: any[]): string[] {
+  const keys: string[] = [];
+  const walk = (list: any[]) => {
+    for (const node of list) {
+      keys.push(String(node.key));
+      if (node.children?.length) walk(node.children);
+    }
+  };
+  walk(nodes);
+  return keys;
+}
+
+function collectLeafKeys(nodes: any[]): string[] {
+  const keys: string[] = [];
+  const walk = (list: any[]) => {
+    for (const node of list) {
+      if (node.children?.length) {
+        walk(node.children);
+      } else if (node.key != null) {
+        keys.push(String(node.key));
+      }
+    }
+  };
+  walk(nodes);
+  return keys;
+}
+
+const menuAllKeys = computed(() => collectAllKeys(menuTreeData.value));
+const apiLeafKeys = computed(() => collectLeafKeys(apiTreeData.value));
+const menuSelectedCount = computed(() => {
+  const set = new Set((menuIds.value ?? []).map(String));
+  return menuAllKeys.value.filter((k) => set.has(k)).length;
+});
+const apiSelectedCount = computed(() => {
+  const set = new Set((apiIds.value ?? []).map(String));
+  return apiLeafKeys.value.filter((k) => set.has(k)).length;
+});
+
+function menuTitle(raw: string): string {
+  if (!raw) return '';
+  const translated = $t(raw);
+  return translated && translated !== raw ? translated : raw;
+}
+
 function toMenuCheckTree(menus: any[]): any[] {
   return (menus ?? []).map((menu) => ({
-    key: Number(menu.id),
-    title: menu.meta?.title || menu.name || '',
+    key: menu.id,
+    title: menuTitle(menu.meta?.title || menu.name || ''),
     ...(Array.isArray(menu.children) && menu.children.length > 0
       ? { children: toMenuCheckTree(menu.children) }
       : {}),
   }));
 }
 
-/** API 列表 → 按模块分组的勾选树（父节点 key=`module_${mod}` 非数字，提交时被过滤） */
 function toApiCheckTree(apis: any[]): any[] {
   const moduleMap = new Map<string, any[]>();
   for (const item of apis ?? []) {
@@ -58,15 +113,20 @@ function toApiCheckTree(apis: any[]): any[] {
     if (!moduleMap.has(mod)) {
       moduleMap.set(mod, []);
     }
-    const title = [item.method, item.path].filter(Boolean).join(' ');
+    const method = String(item.method || '').toUpperCase();
+    const path = String(item.path || '');
+    const description = String(item.description || item.name || '');
+    const title = [method, path].filter(Boolean).join(' ');
     moduleMap.get(mod)!.push({
-      key: Number(item.id),
-      title: item.description ? `${title} - ${item.description}` : title,
+      key: item.id,
+      title: description ? `${title} - ${description}` : title,
+      apiMeta: { method, path, description },
     });
   }
   return [...moduleMap.entries()].map(([mod, children]) => ({
     key: `module_${mod}`,
     title: mod,
+    apiMeta: { isModule: true, module: mod, count: children.length },
     children,
   }));
 }
@@ -101,15 +161,13 @@ async function loadApiTree() {
 
 const [BaseForm, baseFormApi] = useVbenForm({
   showDefaultActions: false,
-
-  // 所有表单项共用，可单独在表单内覆盖
+  layout: 'vertical',
+  wrapperClass: 'grid-cols-1 sm:grid-cols-2 gap-x-4',
   commonConfig: {
-    // 所有表单项
     componentProps: {
       class: 'w-full',
     },
   },
-
   schema: [
     {
       component: 'Input',
@@ -139,6 +197,7 @@ const [BaseForm, baseFormApi] = useVbenForm({
       component: 'ApiTreeSelect',
       fieldName: 'groupId',
       label: $t('page.permission.groupId'),
+      rules: 'selectRequired',
       componentProps: {
         placeholder: $t('ui.placeholder.select'),
         class: 'w-full',
@@ -152,9 +211,7 @@ const [BaseForm, baseFormApi] = useVbenForm({
         treeNodeFilterProp: 'label',
         filterOption: (input: string, option: any) =>
           option.label.toLowerCase().includes(input.toLowerCase()),
-        afterFetch: (data: any) => {
-          return buildPermissionGroupTree(data);
-        },
+        afterFetch: (data: any) => buildPermissionGroupTree(data),
         api: async () => {
           const fieldValue = baseFormApi.form.values;
           const result = await fetchListPermissionGroups(
@@ -178,34 +235,13 @@ const [BaseForm, baseFormApi] = useVbenForm({
       componentProps: {
         optionType: 'button',
         buttonStyle: 'solid',
-        class: 'flex flex-wrap', // 如果选项过多，可以添加class来自动折叠
+        class: 'flex flex-wrap',
         options: statusList,
       },
-    },
-    {
-      component: PermissionCheckTree,
-      fieldName: 'menuIds',
-      componentProps: () => ({
-        title: $t('page.permission.menuIds'),
-        emptyText: $t('page.permission.menuIdsPlaceholder'),
-        treeData: menuTreeData.value,
-        loading: menuTreeLoading.value,
-      }),
-    },
-    {
-      component: PermissionCheckTree,
-      fieldName: 'apiIds',
-      componentProps: () => ({
-        title: $t('page.permission.apiIds'),
-        emptyText: $t('page.permission.apiIdsPlaceholder'),
-        treeData: apiTreeData.value,
-        loading: apiTreeLoading.value,
-      }),
     },
   ],
 });
 
-// 关闭守卫：遮罩/ESC/X/取消统一，脏数据先确认（docs/form_drawer_close_guard.md）
 const closeGuard = useFormCloseGuard(baseFormApi);
 
 const [Drawer, drawerApi] = useVbenDrawer({
@@ -215,8 +251,6 @@ const [Drawer, drawerApi] = useVbenDrawer({
   },
 
   async onConfirm() {
-
-    // 校验输入的数据
     const validate = await baseFormApi.validate();
     if (!validate.valid) {
       return;
@@ -224,43 +258,22 @@ const [Drawer, drawerApi] = useVbenDrawer({
 
     setLoading(true);
 
-    // 获取表单数据
     const values = await baseFormApi.getValues();
-
     // @ts-ignore JSON.stringify
     const finalValues = deepClone(values);
 
-    if (
-      finalValues.apiIds !== null &&
-      Array.isArray(finalValues.apiIds) &&
-      finalValues.apiIds.length > 0
-    ) {
-      finalValues.apiIds = extractLeafIds(values.apiIds, apiTreeData.value);
-    }
-
-    if (
-      finalValues.menuIds !== null &&
-      Array.isArray(finalValues.menuIds) &&
-      finalValues.menuIds.length > 0
-    ) {
-      finalValues.menuIds = extractLeafIds(values.menuIds, menuTreeData.value);
-    }
-
+    finalValues.menuIds = extractLeafIds(
+      Array.isArray(menuIds.value) ? menuIds.value : [],
+      menuTreeData.value,
+    );
+    finalValues.apiIds = filterIds(
+      Array.isArray(apiIds.value) ? apiIds.value : [],
+    );
 
     try {
       await (data.value?.create
-        ? apiClient.permissionService.Create({
-            data: { ...finalValues } as any,
-          })
-        : apiClient.permissionService.Update({
-            id: data.value.row.id,
-            data: { ...finalValues } as any,
-            updateMask: makeUpdateMask(
-              Object.keys(finalValues).filter((k) =>
-                !['code', 'menuIds', 'apiIds'].includes(k),
-              ),
-            ),
-          }));
+        ? createPermission(finalValues)
+        : updatePermission({ id: data.value.row.id, values: finalValues }));
 
       notification.success({
         message: data.value?.create
@@ -268,7 +281,8 @@ const [Drawer, drawerApi] = useVbenDrawer({
           : $t('ui.notification.update_success'),
       });
       closeGuard.markClean();
-    } catch {
+    } catch (err) {
+      console.error('Submit permission failed:', err);
       notification.error({
         message: data.value?.create
           ? $t('ui.notification.create_failed')
@@ -282,14 +296,20 @@ const [Drawer, drawerApi] = useVbenDrawer({
 
   async onOpenChange(isOpen) {
     if (isOpen) {
-      // 获取传入的数据
       data.value = drawerApi.getData<Record<string, any>>();
+      activeTab.value = 'menus';
+      menuTreeRef.value?.resetFilters?.();
+      apiTreeRef.value?.resetFilters?.();
 
-      // 为表单赋值
       await baseFormApi.setValues(data.value?.row);
+      menuIds.value = Array.isArray(data.value?.row?.menuIds)
+        ? data.value.row.menuIds.map(String)
+        : [];
+      apiIds.value = Array.isArray(data.value?.row?.apiIds)
+        ? data.value.row.apiIds.map(String)
+        : [];
       await closeGuard.syncBaseline();
 
-      // 加载两棵勾选树（对齐 react 基准：打开抽屉时拉取）
       loadMenuTree();
       loadApiTree();
 
@@ -299,12 +319,58 @@ const [Drawer, drawerApi] = useVbenDrawer({
 });
 
 function setLoading(loading: boolean) {
-  drawerApi.setState({ confirmLoading: loading });
+  drawerApi.setState({ loading });
 }
 </script>
 
 <template>
-  <Drawer :title="getTitle">
-    <BaseForm />
+  <Drawer class="w-[740px]" :title="getTitle">
+    <!-- 基础信息：2×2 紧凑卡片 -->
+    <div
+      class="mb-4 rounded-lg border border-slate-200 bg-slate-50/50 px-4 pt-4 pb-1 dark:border-[#263349] dark:bg-[#161f30]/50"
+    >
+      <BaseForm />
+    </div>
+
+    <!-- 权限绑定：Tabs 切换，避免双嵌套滚动条 -->
+    <Tabs v-model:active-key="activeTab">
+      <TabPane key="menus">
+        <template #tab>
+          <span class="inline-flex items-center gap-1.5">
+            <span>{{ $t('page.permission.menuIds') }}</span>
+            <span class="rounded-full bg-muted px-1.5 text-[11px] leading-4 text-muted-foreground">
+              {{ menuSelectedCount }}/{{ menuAllKeys.length }}
+            </span>
+          </span>
+        </template>
+        <PermissionCheckTree
+          ref="menuTreeRef"
+          v-model="menuIds"
+          :empty-text="$t('page.permission.menuIdsPlaceholder')"
+          :loading="menuTreeLoading"
+          :search-placeholder="$t('page.permission.searchMenuPlaceholder')"
+          :tree-data="menuTreeData"
+        />
+      </TabPane>
+
+      <TabPane key="apis">
+        <template #tab>
+          <span class="inline-flex items-center gap-1.5">
+            <span>{{ $t('page.permission.apiIds') }}</span>
+            <span class="rounded-full bg-muted px-1.5 text-[11px] leading-4 text-muted-foreground">
+              {{ apiSelectedCount }}/{{ apiLeafKeys.length }}
+            </span>
+          </span>
+        </template>
+        <PermissionCheckTree
+          ref="apiTreeRef"
+          v-model="apiIds"
+          :empty-text="$t('page.permission.apiIdsPlaceholder')"
+          :loading="apiTreeLoading"
+          :search-placeholder="$t('page.permission.searchApiPlaceholder')"
+          :tree-data="apiTreeData"
+        />
+      </TabPane>
+    </Tabs>
   </Drawer>
 </template>

@@ -52,7 +52,6 @@ func (r *StockLotRepo) GetOrCreateTx(
 
 	found, err := tx.StockLot.Query().
 		Where(
-			stocklot.TenantIDEQ(tid),
 			stocklot.SkuCodeEQ(skuCode),
 			stocklot.NameEQ(name),
 		).
@@ -76,7 +75,6 @@ func (r *StockLotRepo) GetOrCreateTx(
 		// 唯一索引冲突（并发同批号收货）→ 重查一次。
 		if retry, rerr := tx.StockLot.Query().
 			Where(
-				stocklot.TenantIDEQ(tid),
 				stocklot.SkuCodeEQ(skuCode),
 				stocklot.NameEQ(name),
 			).
@@ -96,11 +94,8 @@ func (r *StockLotRepo) FindIdTx(
 	skuCode string,
 	name string,
 ) (int64, error) {
-	tid, _ := maybeTenantFromViewer(ctx)
-
 	row, err := tx.StockLot.Query().
 		Where(
-			stocklot.TenantIDEQ(tid),
 			stocklot.SkuCodeEQ(skuCode),
 			stocklot.NameEQ(name),
 		).
@@ -211,13 +206,8 @@ func (r *StockLotRepo) ListFefoTx(
 	tx *ent.Tx,
 	skuCode string,
 ) ([]FefoLot, error) {
-	tid, _ := maybeTenantFromViewer(ctx)
-
 	lots, err := tx.StockLot.Query().
-		Where(
-			stocklot.TenantIDEQ(tid),
-			stocklot.SkuCodeEQ(skuCode),
-		).
+		Where(stocklot.SkuCodeEQ(skuCode)).
 		Order(ent.Asc(stocklot.FieldExpiryDate)).
 		All(ctx)
 	if err != nil {

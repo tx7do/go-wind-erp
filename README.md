@@ -17,6 +17,8 @@
 
 **English** | [中文](./README.zh-CN.md) | [日本語](./README.ja-JP.md)
 
+[Product Intro](https://www.gowind.cloud/erp/intro.html) · [Live Demo](https://admin.erp.gowind.cloud/#/) · [Enterprise Edition](https://erp.gowind.cloud/) · [Editions](#editions)
+
 </div>
 
 ---
@@ -79,6 +81,24 @@ Both the common foundation capabilities of GoWind ERP — organization and permi
 | Finance / AP | Payables (auto-created on PO approval), payment requests (applied via the approval rail), partial-payment & settlement state machine, AP aging report |
 | Approval Rail (cross-module) | Unified approval for POs / payments / replenishments; applicant & approver derived server-side, self-approval blocked; resolution notifies the applicant, with downstream notifications on replenishment-draft creation and PO auto-completion |
 | Mobile business features | WMS scanning (in/out / transfer / reversal), approval center, executive dashboard |
+
+## Editions
+
+GoWind ERP follows an **Open Core** model. The **Open Source edition (MIT)** is built for small businesses with a complete procurement, inventory, AP, approval, and mobile loop — free for commercial use and **ready for self-service secondary development**. For mid-to-large enterprises needing broader workflows, deeper analytics, and guaranteed delivery, check out **GoWind ERP Enterprise (Commercial)**.
+
+| Aspect | Open Source (Small Business) | Enterprise (Mid-to-Large) |
+|:---|:---:|:---:|
+| Target audience | Small businesses / teams / evaluation | Mid-to-large enterprises / complex ops |
+| Procurement / Inventory / Finance AP / Approvals / Mobile | ✅ Complete core loop | ✅ |
+| Multi-tenant / RBAC / Audit / i18n / Cron tasks | ✅ | ✅ |
+| Full sales suite (opportunities, quotations, price lists, invoicing) | — | ✅ |
+| Customer 360, credit control & advanced analytics | Basic credit limit | ✅ 360 overview, exposure alerts, margin & forecast |
+| Batch master-data import & advanced tooling | — | ✅ |
+| License | MIT (free commercial use) | Commercial (closed source) |
+| Secondary dev / customization | ✅ Self-service secondary development | ✅ Official custom development |
+| Support & delivery | Community support | Dedicated support, on-prem rollout & SLA |
+
+> Learn more: [Product Intro](https://www.gowind.cloud/erp/intro.html) · [Live Demo](https://admin.erp.gowind.cloud/#/) · [Enterprise Site](https://erp.gowind.cloud/)
 
 ## Tech Stack
 

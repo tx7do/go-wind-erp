@@ -1,10 +1,10 @@
-<script lang="ts" setup>
+﻿<script lang="ts" setup>
 import { reactive } from 'vue';
 
-import { ColPage } from '@vben/common-ui';
+import SplitPane from '#/components/SplitPane.vue';
 
-import PermissionGroupList from './permission-group-list.vue';
-import PermissionList from './permission-list.vue';
+import PermissionGroupList from '#/views/app/permission/permission/permission-group-list.vue';
+import PermissionList from '#/views/app/permission/permission/permission-list.vue';
 
 const props = reactive({
   leftCollapsedWidth: 0,
@@ -20,10 +20,13 @@ const props = reactive({
 </script>
 
 <template>
-  <ColPage auto-content-height v-bind="props">
+  <SplitPane auto-content-height v-bind="props">
     <template #left>
       <PermissionGroupList />
     </template>
-    <PermissionList />
-  </ColPage>
+    <!-- 分割线右侧同距（对齐 /opm/users 的 ml-3 模式，2026-12-05） -->
+    <div class="ml-3 h-full">
+      <PermissionList />
+    </div>
+  </SplitPane>
 </template>

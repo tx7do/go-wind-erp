@@ -8,7 +8,9 @@
     "expand_all": "Expand All",
     "collapse_all": "Collapse All",
     "hierarchical_association": "Hierarchical Association",
-    "hierarchical_independence": "Hierarchical Independence"
+    "hierarchical_independence": "Hierarchical Independence",
+    "collapse_panel": "Collapse org tree",
+    "expand_panel": "Expand org tree"
   },
   "table": {
     "seq": "No.",
@@ -83,6 +85,7 @@
     "discardButton": "Discard"
   },
   "notification": {
+    "load_failed": "Failed to load",
     "create_success": "Created successfully",
     "create_failed": "Creation failed",
     "update_success": "Updated successfully",
@@ -101,7 +104,11 @@
     "upload_failed": "Upload failed",
     "download_success": "Downloaded successfully",
     "download_failed": "Download failed",
-    "password_mismatch": "Passwords do not match"
+    "password_mismatch": "Passwords do not match",
+    "password_changed": "Password changed, please sign in again",
+    "input_old_password": "Please enter the old password",
+    "input_new_password": "Please enter the new password",
+    "input_confirm_password": "Please confirm the new password"
   },
   "text": {
     "do_you_want_delete": "Do you want to delete this {moduleName}?",
@@ -223,5 +230,103 @@
     "thisYear": "This Year",
     "lastYear": "Last Year",
     "custom": "Custom"
+  },
+  "loading": "Loading...",
+  "request": {
+    "error": {
+      "networkError": "Network connection error, please check your network settings and try again",
+      "timeout": "Request timeout, please check your network connection and try again",
+      "unknownError": "Request error occurred, please try again later"
+    },
+    "reason": {
+      "INVALID_PASSWORD": "Tenant, username, or password is incorrect. Please try again.",
+      "USER_NOT_FOUND": "User not found",
+      "TOKEN_EXPIRED": "Token has expired",
+      "UNAUTHORIZED": "Unauthorized, please login",
+      "FORBIDDEN": "Insufficient permissions",
+      "BAD_REQUEST": "Bad request",
+      "INVALID_GRANT_TYPE": "Invalid grant type",
+      "INVALID_USERID": "Invalid user ID",
+      "INVALID_TOKEN": "Invalid token",
+      "USER_FREEZE": "User is frozen, please contact administrator",
+      "INCORRECT_APP_SECRET": "Incorrect app secret",
+      "INCORRECT_ACCESS_TOKEN": "Incorrect access token",
+      "INCORRECT_REFRESH_TOKEN": "Incorrect refresh token",
+      "TOKEN_NOT_EXIST": "Token does not exist",
+      "PAYMENT_REQUIRED": "Payment required",
+      "NOT_FOUND": "The requested resource does not exist",
+      "METHOD_NOT_ALLOWED": "Method not allowed",
+      "NOT_ACCEPTABLE": "Not acceptable",
+      "PROXY_AUTHENTICATION_REQUIRED": "Proxy authentication required",
+      "REQUEST_TIMEOUT": "Request timeout",
+      "CONFLICT": "Request conflict",
+      "GONE": "Resource has been deleted",
+      "LENGTH_REQUIRED": "Content-Length required",
+      "PRECONDITION_FAILED": "Precondition failed",
+      "PAYLOAD_TOO_LARGE": "Payload too large",
+      "URI_TOO_LONG": "Request URI too long",
+      "UNSUPPORTED_MEDIA_TYPE": "Unsupported media type",
+      "RANGE_NOT_SATISFIABLE": "Range not satisfiable",
+      "EXPECTATION_FAILED": "Expectation failed",
+      "IM_A_TEAPOT": "I'm a teapot",
+      "MISDIRECTED_REQUEST": "Misdirected request",
+      "UNPROCESSABLE_ENTITY": "Unprocessable entity",
+      "LOCKED": "Resource locked",
+      "FAILED_DEPENDENCY": "Dependency failed",
+      "TOO_EARLY": "Too early",
+      "UPGRADE_REQUIRED": "Upgrade required",
+      "PRECONDITION_REQUIRED": "Precondition required",
+      "TOO_MANY_REQUESTS": "Too many requests",
+      "REQUEST_HEADER_FIELDS_TOO_LARGE": "Request header fields too large",
+      "UNAVAILABLE_FOR_LEGAL_REASONS": "Unavailable for legal reasons",
+      "INTERNAL_SERVER_ERROR": "Internal server error, please try again later",
+      "NOT_IMPLEMENTED": "Not implemented",
+      "BAD_GATEWAY": "Bad gateway",
+      "SERVICE_UNAVAILABLE": "Service unavailable",
+      "GATEWAY_TIMEOUT": "Gateway timeout",
+      "HTTP_VERSION_NOT_SUPPORTED": "HTTP version not supported",
+      "VARIANT_ALSO_NEGOTIATES": "Variant also negotiates",
+      "INSUFFICIENT_STORAGE": "Insufficient storage",
+      "LOOP_DETECTED": "Loop detected",
+      "NOT_EXTENDED": "Not extended",
+      "NETWORK_AUTHENTICATION_REQUIRED": "Network authentication required",
+      "NETWORK_READ_TIMEOUT_ERROR": "Network read timeout",
+      "NETWORK_CONNECT_TIMEOUT_ERROR": "Network connect timeout",
+      "INVALID_TENANT": "Tenant not found",
+      "CAPTCHA_INVALID": "The captcha is incorrect. Please try again.",
+      "CAPTCHA_REQUIRED": "Please complete the captcha first",
+      "FILE_NOT_FOUND": "File not found",
+      "FILE_TOO_LARGE": "File too large",
+      "UPLOAD_FAILED": "Upload failed",
+      "DOWNLOAD_FAILED": "Download failed",
+      "ACCESS_TOKEN_NOT_FOUND": "Access token not found",
+      "REFRESH_TOKEN_NOT_FOUND": "Refresh token not found",
+      "ROLE_NOT_FOUND": "Role not found",
+      "DEPARTMENT_NOT_FOUND": "Department not found",
+      "ORGANIZATION_NOT_FOUND": "Organization not found",
+      "POSITION_NOT_FOUND": "Position not found",
+      "TENANT_NOT_FOUND": "Tenant not found",
+      "DELETE_FAILED": "Delete failed"
+    }
+  },
+  "import": {
+    "title": "Import Data",
+    "uploadText": "Drag file here, or click to upload",
+    "uploadHint": "Only .xlsx files are supported",
+    "downloadTemplate": "Download Template",
+    "importSuccess": "Imported successfully ({count} rows)",
+    "importFailed": "Import failed"
+  },
+  "export": {
+    "title": "Export",
+    "csv": "CSV (Comma Separated)",
+    "xlsx": "Excel Workbook",
+    "success": "Exported {count} rows",
+    "failed": "Export failed",
+    "noColumns": "No exportable columns"
+  },
+  "widgets": {
+    "markAllReadSuccess": "All marked as read",
+    "markAllReadFailed": "Failed to mark all as read"
   }
 }

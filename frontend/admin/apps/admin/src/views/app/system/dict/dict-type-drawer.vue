@@ -1,4 +1,4 @@
-<script lang="ts" setup>
+﻿<script lang="ts" setup>
 import { computed, ref } from 'vue';
 
 import { useVbenDrawer } from '@vben/common-ui';
@@ -8,7 +8,10 @@ import { $t } from '@vben/locales';
 import { notification } from 'ant-design-vue';
 
 import { useVbenForm, z } from '#/adapter/form';
-import { apiClient, enableBoolList, makeUpdateMask } from '#/api';
+import { enableBoolList, useCreateDictType, useUpdateDictType } from '#/api';
+
+const { mutateAsync: createDictType } = useCreateDictType();
+const { mutateAsync: updateDictType } = useUpdateDictType();
 
 const data = ref();
 
@@ -79,6 +82,7 @@ const [BaseForm, baseFormApi] = useVbenForm({
 const closeGuard = useFormCloseGuard(baseFormApi);
 
 const [Drawer, drawerApi] = useVbenDrawer({
+  placement: 'left',
   onBeforeClose: () => closeGuard.onBeforeClose(),
   onCancel() {
     drawerApi.close();
@@ -101,16 +105,8 @@ const [Drawer, drawerApi] = useVbenDrawer({
 
     try {
       await (data.value?.create
-        ? apiClient.dictTypeService.Create({ data: { ...values } })
-        : apiClient.dictTypeService.Update({
-            id: data.value.row.id,
-            data: { ...values },
-            updateMask: makeUpdateMask(
-              Object.keys(values).filter((k) =>
-                !['typeCode'].includes(k),
-              ),
-            ),
-          }));
+        ? createDictType(values)
+        : updateDictType({ id: data.value.row.id, values }));
 
       notification.success({
         message: data.value?.create
@@ -118,7 +114,8 @@ const [Drawer, drawerApi] = useVbenDrawer({
           : $t('ui.notification.update_success'),
       });
       closeGuard.markClean();
-    } catch {
+    } catch (error) {
+      console.error('Failed to save dict type:', error);
       notification.error({
         message: data.value?.create
           ? $t('ui.notification.create_failed')

@@ -391,15 +391,19 @@ const PICKING_STATE_LABELS: Record<string, string> = {
  * （SKU × 计划数量）+ 签署栏。无金额（仓库执行文档）。
  */
 export async function printStockPickingById(id: number): Promise<void> {
-  const picking = await apiClient.stockPickingService.Get({ id });
+  const picking = await apiClient.stockPickingService.Get({ id: String(id) });
   if (!picking?.id) return;
 
-  const warehouses = await loadRefMap(fetchListWarehouses);
+  const [warehouses, products] = await Promise.all([
+    loadRefMap(fetchListWarehouses),
+    loadRefMap(fetchListProducts),
+  ]);
   const meta = PICKING_DOC_META[picking.pickingType ?? ''] ?? {
     title: '拣 货 单',
     type: picking.pickingType ?? '—',
   };
   const state = PICKING_STATE_LABELS[picking.derivedState ?? ''] ?? '—';
+  const printTime = formatDateTime(new Date().toISOString());
 
   const whLabel = (code?: string) => {
     if (!code) return '—';
@@ -407,45 +411,80 @@ export async function printStockPickingById(id: number): Promise<void> {
     return w?.name ? `${code} — ${w.name}` : code;
   };
 
-  const body = (picking.moves ?? [])
+  const moves = picking.moves ?? [];
+  const totalQty = moves.reduce(
+    (sum, m) => sum + (Number(m.plannedQuantity) || 0),
+    0,
+  );
+  const body = moves
     .map((m) => {
-      const cells = [m.productCode ?? '', String(m.plannedQuantity ?? 0)];
+      const p = products.get(m.productCode ?? '');
+      const cells = [
+        m.productCode ?? '',
+        p?.name ?? '—',
+        p?.spec || '—',
+        p?.unit || '—',
+        String(m.plannedQuantity ?? 0),
+      ];
       return `<tr>${cells
-        .map((c, i) => `<td${i === 1 ? ' class="num"' : ''}>${escapeHtml(c)}</td>`)
+        .map((c, i) => `<td${i === 4 ? ' class="num"' : ''}>${escapeHtml(c)}</td>`)
         .join('')}</tr>`;
     })
     .join('');
 
   const html = `
 <div class="doc">
-  <h1 class="doc-title">${escapeHtml(meta.title)}</h1>
-  <div class="doc-sub">${escapeHtml($t('page.doc.docNumber'))}：${escapeHtml(picking.pickingNumber ?? '')}　·　${escapeHtml($t('page.doc.printTime'))}：${formatDateTime(new Date().toISOString())}</div>
-  <table class="doc-info">
-    <tr>
-      <td>${escapeHtml($t('page.doc.pickingType'))}：${escapeHtml(meta.type)}</td>
-      <td>${escapeHtml($t('page.doc.status'))}：${escapeHtml(state)}</td>
-      <td>${escapeHtml($t('page.doc.partner'))}：${escapeHtml(picking.partnerCode ?? '—')}</td>
-    </tr>
-    <tr>
-      <td colspan="2">${escapeHtml($t('page.doc.fromWarehouse'))}：${escapeHtml(whLabel(picking.fromWarehouseCode))}</td>
-      <td>${escapeHtml($t('page.doc.toWarehouse'))}：${escapeHtml(whLabel(picking.toWarehouseCode))}</td>
-    </tr>
-  </table>
-  <table class="doc-items">
-    <thead>
-      <tr>
-        <th>${escapeHtml($t('page.doc.sku'))}</th>
-        <th>${escapeHtml($t('page.doc.quantity'))}</th>
-      </tr>
-    </thead>
-    <tbody>${body}</tbody>
-  </table>
-  ${picking.remark ? `<div class="doc-remark">${escapeHtml($t('page.doc.remark'))}：${escapeHtml(picking.remark)}</div>` : ''}
-  <table class="doc-sign"><tr>
-    <td>${escapeHtml($t('page.doc.sign.creator'))}：</td>
-    <td>${escapeHtml($t('page.doc.sign.warehouseKeeper'))}：</td>
-    <td>${escapeHtml($t('page.doc.sign.checker'))}：</td>
-  </tr></table>
+  <div class="doc-body">
+    <div class="doc-header">
+      <div>
+        <div class="doc-brand">GOWIND ERP</div>
+        <h1 class="doc-title">${escapeHtml(meta.title)}</h1>
+      </div>
+      <div class="doc-meta">
+        <div>${escapeHtml($t('page.doc.docNumber'))}：<strong>${escapeHtml(picking.pickingNumber ?? '')}</strong></div>
+        <div>${escapeHtml($t('page.doc.printTime'))}：${printTime}</div>
+      </div>
+    </div>
+    <div class="doc-info-wrap">
+      <table class="doc-info" style="width:100%;table-layout:fixed">
+        <tr>
+          <td style="width:33.33%"><span class="lbl">${escapeHtml($t('page.doc.pickingType'))}：</span><span class="val">${escapeHtml(meta.type)}</span></td>
+          <td style="width:33.33%"><span class="lbl">${escapeHtml($t('page.doc.status'))}：</span><span class="val">${escapeHtml(state)}</span></td>
+          <td style="width:33.34%"><span class="lbl">${escapeHtml($t('page.doc.partner'))}：</span><span class="val">${escapeHtml(picking.partnerCode ?? '—')}</span></td>
+        </tr>
+        <tr>
+          <td style="width:33.33%"><span class="lbl">${escapeHtml($t('page.doc.fromWarehouse'))}：</span><span class="val">${escapeHtml(whLabel(picking.fromWarehouseCode))}</span></td>
+          <td colspan="2" style="width:66.67%"><span class="lbl">${escapeHtml($t('page.doc.toWarehouse'))}：</span><span class="val">${escapeHtml(whLabel(picking.toWarehouseCode))}</span></td>
+        </tr>
+      </table>
+    </div>
+    <table class="doc-items">
+      <thead>
+        <tr>
+          <th>${escapeHtml($t('page.doc.sku'))}</th>
+          <th>${escapeHtml($t('page.doc.productName'))}</th>
+          <th>${escapeHtml($t('page.doc.spec'))}</th>
+          <th>${escapeHtml($t('page.doc.unit'))}</th>
+          <th class="num">${escapeHtml($t('page.doc.quantity'))}</th>
+        </tr>
+      </thead>
+      <tbody>${body}</tbody>
+    </table>
+    <div class="doc-total">
+      <span class="upper">${escapeHtml($t('page.doc.quantity'))}</span>
+      <span class="amount">${escapeHtml(String(totalQty))}</span>
+    </div>
+    ${picking.remark ? `<div class="doc-remark">${escapeHtml($t('page.doc.remark'))}：${escapeHtml(picking.remark)}</div>` : ''}
+    <table class="doc-sign"><tr>
+      <td>${escapeHtml($t('page.doc.sign.creator'))}：<span class="sign-line"></span></td>
+      <td>${escapeHtml($t('page.doc.sign.warehouseKeeper'))}：<span class="sign-line"></span></td>
+      <td>${escapeHtml($t('page.doc.sign.checker'))}：<span class="sign-line"></span></td>
+    </tr></table>
+  </div>
+  <div class="doc-footer">
+    <span>GoWind ERP · ${escapeHtml(meta.title)}</span>
+    <span>${escapeHtml(picking.pickingNumber ?? '')} · ${printTime}</span>
+  </div>
 </div>`;
   printHtml(`${meta.title} ${picking.pickingNumber ?? ''}`, html);
 }

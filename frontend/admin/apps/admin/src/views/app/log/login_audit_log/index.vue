@@ -1,12 +1,14 @@
-<script lang="ts" setup>
+﻿<script lang="ts" setup>
 import type { VxeGridProps } from '#/adapter/vxe-table';
 
-import { h } from 'vue';
+import { h, ref } from 'vue';
 
 import { Page, useVbenDrawer, type VbenFormProps } from '@vben/common-ui';
 import { LucideEye } from '@vben/icons';
 
 import dayjs from 'dayjs';
+
+import { message } from 'ant-design-vue';
 
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
 import {
@@ -14,7 +16,6 @@ import {
   getLoginAuditLogActionTypeColor,
   getLoginAuditLogRiskLevelColor,
   getLoginAuditLogStatusColor,
-  type auditservicev1_LoginAuditLog as LoginAuditLog,
   loginAuditLogActionTypeList,
   loginAuditLogActionTypeToName,
   loginAuditLogRiskLevelList,
@@ -23,15 +24,16 @@ import {
   loginAuditLogStatusToName,
   PaginationQuery,
 } from '#/api';
+import { type auditservicev1_LoginAuditLog as LoginAuditLog } from '#/api';
 import { $t } from '#/locales';
 import TableActions from '#/components/TableActions.vue';
 import type { TableAction } from '#/components/TableActions.vue';
+import { downloadTableFile } from '#/utils/csv';
 
 import LoginAuditLogDetailDrawer from './login-audit-log-detail-drawer.vue';
 
 const formOptions: VbenFormProps = {
   // 默认展开
-  collapsed: false,
   // 控制表单是否显示折叠按钮
   showCollapseButton: false,
   // 按下回车时是否提交表单
@@ -160,7 +162,6 @@ const gridOptions: VxeGridProps<LoginAuditLog> = {
   proxyConfig: {
     ajax: {
       query: async ({ page }, formValues) => {
-        console.log('query:', formValues);
 
         let startTime: any;
         let endTime: any;
@@ -174,21 +175,24 @@ const gridOptions: VxeGridProps<LoginAuditLog> = {
           endTime = dayjs(formValues.loginTime[1]).format(
             'YYYY-MM-DD HH:mm:ss',
           );
-          console.log(startTime, endTime);
         }
+
+        // 列表与导出共用同一份搜索条件：服务端导出透传的就是这里看到的
+        const conditions = {
+          username: formValues.username,
+          ipAddress: formValues.ipAddress,
+          status: formValues.status,
+          actionType: formValues.actionType,
+          riskType: formValues.riskType,
+          created_at__gte: startTime,
+          created_at__lte: endTime,
+        };
+        latestFormValuesRef.value = conditions;
 
         return await fetchListLoginAuditLogs(
           new PaginationQuery({
             paging: { page: page.currentPage, pageSize: page.pageSize },
-            formValues: {
-              username: formValues.username,
-              ipAddress: formValues.ipAddress,
-              status: formValues.status,
-              actionType: formValues.actionType,
-              riskType: formValues.riskType,
-              created_at__gte: startTime,
-              created_at__lte: endTime,
-            },
+            formValues: conditions,
             orderBy: ['-created_at'],
           }),
         );
@@ -235,15 +239,96 @@ const gridOptions: VxeGridProps<LoginAuditLog> = {
       field: 'ipAddress',
       width: 140,
     },
+    {
+      title: $t('ui.table.action'),
+      field: 'action',
+      fixed: 'right',
+      slots: { default: 'action' },
+      width: 100,
+    },
   ],
 };
 
+// 当前搜索条件（服务端导出透传用，与 Grid proxy 查询同源——"导出的就是当前搜索看到的"）
+const latestFormValuesRef = ref<Record<string, unknown>>({});
+
+const exporting = ref(false);
+
 const [Grid] = useVbenVxeGrid({ gridOptions, formOptions });
+
+const [Drawer, drawerApi] = useVbenDrawer({
+  connectedComponent: LoginAuditLogDetailDrawer,
+});
+
+function handleView(row: any) {
+  drawerApi.setData({ row });
+  drawerApi.open();
+}
+
+async function handleExportAll(info: { key: string | number }) {
+  const format = String(info.key);
+  if (format !== 'csv' && format !== 'xlsx') return;
+  exporting.value = true;
+  try {
+    const pageSize = 1000;
+    const maxRows = 10000;
+    const rows: any[] = [];
+    for (let p = 1; rows.length < maxRows; p++) {
+      const resp = await fetchListLoginAuditLogs(
+        new PaginationQuery({
+          paging: { page: p, pageSize },
+          // 客户端聚合与服务端导出同口径：透传当前搜索条件——导出的即当前搜索看到的
+          formValues: latestFormValuesRef.value,
+        }),
+      );
+      const items = (resp.items ?? []) as any[];
+      rows.push(...items);
+      if (items.length < pageSize) break;
+    }
+    const gridColumns = (gridOptions.columns ?? []) as any[];
+    const cols = gridColumns
+      .filter((c) => c.field)
+      .map((c) => ({ title: c.title as string, key: c.field as string }));
+    const sliced = rows.slice(0, maxRows);
+    await downloadTableFile(format, `login-audit-logs-${Date.now()}`, cols, sliced);
+    message.success($t('ui.export.success', { count: sliced.length }));
+  } catch (error: any) {
+    // 原始错误必须留在控制台：翻译文案不含原因
+    console.error('[export] client-side export failed', error);
+    message.error(error?.message || $t('ui.export.failed'));
+  } finally {
+    exporting.value = false;
+  }
+}
+
+
+/* 操作列描述符：单详情钮（定式由 TableActions 统一执行） */
+function buildRowActions(): TableAction[] {
+  return [
+    {
+      key: 'detail',
+      label: $t('ui.button.detail'),
+      icon: h(LucideEye),
+      onClick: handleView,
+    },
+  ];
+}
 </script>
 
 <template>
   <Page auto-content-height>
     <Grid :table-title="$t('menu.log.loginAuditLog')">
+      <template #toolbar-tools>
+        <a-dropdown class="mr-2">
+          <a-button :loading="exporting">{{ $t('ui.button.exportAll') }}</a-button>
+          <template #overlay>
+            <a-menu @click="handleExportAll">
+              <a-menu-item key="csv">{{ $t('ui.button.exportFormatCsv') }}</a-menu-item>
+              <a-menu-item key="xlsx">{{ $t('ui.button.exportFormatXlsx') }}</a-menu-item>
+            </a-menu>
+          </template>
+        </a-dropdown>
+      </template>
       <template #status="{ row }">
         <a-tag :color="getLoginAuditLogStatusColor(row.status)">
           {{ loginAuditLogStatusToName(row.status) }}
@@ -260,7 +345,7 @@ const [Grid] = useVbenVxeGrid({ gridOptions, formOptions });
         </a-tag>
       </template>
       <template #geoLocation="{ row }">
-        {{ row.geoLocation.province }} {{ row.geoLocation.city }}
+        {{ row.geoLocation?.province }} {{ row.geoLocation?.city }}
       </template>
       <template #platform="{ row }">
         {{ row.deviceInfo?.osName }} {{ row.deviceInfo?.browserName }}

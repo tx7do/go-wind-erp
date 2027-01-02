@@ -140,7 +140,8 @@
     "status": {
       "SUCCESS": "Success",
       "FAILED": "Failed",
-      "PARTIAL": "Partial Success"
+      "PARTIAL": "Partial Success",
+      "LOCKED": "Locked"
     },
     "actionType": {
       "LOGIN": "User Login",
@@ -151,6 +152,24 @@
       "LOW": "Low",
       "MEDIUM": "Medium",
       "HIGH": "High"
+    },
+    "riskFactor": {
+      "FAILED_LOGIN": "Failed Login",
+      "UNKNOWN_USER": "Unknown User",
+      "ANONYMOUS_LOGIN": "Anonymous Login",
+      "UNKNOWN_DEVICE": "Unknown Device",
+      "MFA_FAILED": "MFA Failed",
+      "MFA_UNVERIFIED": "MFA Unverified",
+      "IP_MISSING": "Missing IP",
+      "INTERNAL_IP": "Internal IP",
+      "EXTERNAL_IP": "External IP",
+      "PASSWORD_FAILURE": "Password Failure",
+      "MFA_FAILURE_REASON": "MFA Failure Reason",
+      "NO_SESSION": "No Session",
+      "NO_REQUEST_ID": "Missing Request ID",
+      "HIGH_RISK_SCORE": "High Risk Score",
+      "MEDIUM_RISK_SCORE": "Medium Risk Score",
+      "LOW_RISK_SCORE": "Low Risk Score"
     }
   },
   "operationAuditLog": {
@@ -183,6 +202,16 @@
       "SCAN": "SCAN",
       "ADMIN_OPERATION": "ADMIN OPERATION",
       "OTHER": "OTHER"
+    },
+    "dataCategory": {
+      "USER_DATA": "User Data",
+      "ORG_DATA": "Org Data",
+      "ACCESS_CONTROL": "Access Control",
+      "TENANT_DATA": "Tenant Data",
+      "MESSAGE_DATA": "Messages",
+      "AUDIT_LOG": "Audit Logs",
+      "SYSTEM_CONFIG": "System Config",
+      "UNKNOWN": "Other"
     }
   },
   "permissionAuditLog": {
@@ -259,6 +288,16 @@
       "Approved": "Approved",
       "Rejected": "Rejected",
       "Cancelled": "Cancelled"
+    },
+    "bizType": {
+      "PURCHASE_ORDER": "Purchase Order",
+      "SALES_ORDER": "Sales Order",
+      "PAYMENT": "Payment",
+      "RECEIPT": "Receipt",
+      "REPLENISHMENT": "Replenishment",
+      "EXPENSE_CLAIM": "Expense Claim",
+      "STOCK_COUNT": "Stock Count",
+      "STOCK_TRANSFER": "Stock Transfer"
     }
   },
   "procurement": {
@@ -330,5 +369,103 @@
       "REVENUE": "Revenue",
       "EXPENSE": "Expense"
     }
+  },
+  "config": {
+    "valueType": {
+      "STRING": "String",
+      "BOOL": "Bool",
+      "INT": "Int"
+    }
+  },
+  "plan": {
+    "version": {
+      "FREE": "Free",
+      "STANDARD": "Standard",
+      "ENTERPRISE": "Enterprise"
+    },
+    "expiryPolicy": {
+      "BLOCK_LOGIN": "Block Login",
+      "FREEZE": "Freeze",
+      "READONLY": "Readonly"
+    },
+    "quotaType": {
+      "STORAGE": "Storage",
+      "USER_LIMIT": "User Limit",
+      "API_CALL": "API Calls",
+      "AI_TOKENS": "AI Tokens"
+    }
+  },
+  "notificationDelivery": {
+    "eventType": {
+      "PASSWORD_RESET_CODE": "Password reset code",
+      "CONTACT_BIND_CODE": "Contact binding code",
+      "PHONE_BIND_CODE": "Phone binding code",
+      "CHANNEL_TEST_EMAIL": "Channel test email",
+      "CHANNEL_TEST_SMS": "SMS Channel Test",
+      "CHANNEL_TEST_EXT": "EXT Channel Test",
+      "INTERNAL_MESSAGE": "In-app message",
+      "MONITOR_ALERT": "Monitor Alert",
+      "PLAN_EXPIRING": "Plan Expiring",
+      "QUOTA_EXCEEDED": "Quota Exceeded",
+      "APPROVAL_FINISHED": "Approval Finished"
+    },
+    "channel": {
+      "EMAIL": "Email",
+      "SMS": "SMS",
+      "EXT": "Extended",
+      "WEBHOOK": "Webhook",
+      "INTERNAL": "In-app"
+    },
+    "status": {
+      "SENDING": "Sending",
+      "SENT": "Sent",
+      "FAILED": "Failed",
+      "SKIPPED": "Channel not configured"
+    }
+  },
+  "notificationRule": {
+    "eventType": {
+      "PASSWORD_RESET_CODE": "Password reset code",
+      "CONTACT_BIND_CODE": "Contact binding code",
+      "CHANNEL_TEST_EMAIL": "Channel test email",
+      "INTERNAL_MESSAGE": "In-app message",
+      "MONITOR_ALERT": "Monitor Alert",
+      "CHANNEL_TEST_SMS": "SMS Channel Test",
+      "PHONE_BIND_CODE": "Phone Bind Code",
+      "CHANNEL_TEST_EXT": "EXT Channel Test",
+      "PLAN_EXPIRING": "Plan Expiring",
+      "QUOTA_EXCEEDED": "Quota Exceeded",
+      "APPROVAL_FINISHED": "Approval Finished"
+    },
+    "channel": {
+      "EMAIL": "Email",
+      "SMS": "SMS",
+      "WEBHOOK": "Webhook",
+      "INTERNAL": "In-app",
+      "EXT": "Extended"
+    },
+    "asyncMode": {
+      "ASYNC": "Async",
+      "SYNC": "Sync"
+    },
+    "enabled": {
+      "ON": "Enabled",
+      "OFF": "Disabled"
+    }
+  },
+  "module": {
+    "DASHBOARD": "Dashboard",
+    "OPM": "Org & Personnel",
+    "SYSTEM": "System Config",
+    "DICT": "Dictionary",
+    "TENANT": "Tenant Management",
+    "PERMISSION": "Permission",
+    "LOG": "Audit Log",
+    "INTERNAL_MESSAGE": "Internal Message",
+    "FILE": "File Management",
+    "TASK": "Task Scheduler",
+    "WORKFLOW": "Workflow",
+    "AI": "AI Assistant",
+    "PRINT": "Print"
   }
 }

@@ -1,4 +1,4 @@
-<script lang="ts" setup>
+﻿<script lang="ts" setup>
 import { ref } from 'vue';
 
 import { useVbenModal } from '@vben/common-ui';
@@ -7,15 +7,16 @@ import { $t } from '@vben/locales';
 import { notification } from 'ant-design-vue';
 
 import { useVbenForm } from '#/adapter/form';
-import { apiClient } from '#/api';
+import { useEditUserPassword } from '#/api';
 
-const data = ref();
+const data = ref<{ userId?: string }>();
+
+const { mutateAsync: editUserPassword } = useEditUserPassword();
 
 const [BaseForm, baseFormApi] = useVbenForm({
   showDefaultActions: false,
-  // 所有表单项共用，可单独在表单内覆盖
+  layout: 'vertical',
   commonConfig: {
-    // 所有表单项
     componentProps: {
       class: 'w-full',
     },
@@ -26,7 +27,6 @@ const [BaseForm, baseFormApi] = useVbenForm({
       fieldName: 'new_password',
       label: $t('page.user.form.newPassword'),
       componentProps: {
-        passwordStrength: true,
         placeholder: $t('ui.placeholder.input'),
       },
       rules: 'required',
@@ -35,6 +35,7 @@ const [BaseForm, baseFormApi] = useVbenForm({
       component: 'VbenInputPassword',
       fieldName: 'confirm_password',
       label: $t('page.user.form.confirmPassword'),
+      formItemClass: 'mb-0',
       componentProps: {
         placeholder: $t('ui.placeholder.input'),
       },
@@ -44,61 +45,52 @@ const [BaseForm, baseFormApi] = useVbenForm({
 });
 
 const [Modal, modalApi] = useVbenModal({
+  class: 'w-[460px]',
   onCancel() {
     modalApi.close();
   },
 
   async onConfirm() {
-
-    // 校验输入的数据
     const validate = await baseFormApi.validate();
     if (!validate.valid) {
       return;
     }
 
-    setLoading(true);
-
-    // 获取表单数据
     const values = await baseFormApi.getValues();
 
     if (values.new_password !== values.confirm_password) {
       notification.error({
         message: $t('ui.notification.password_mismatch'),
       });
-
-      setLoading(false);
-      modalApi.close();
       return;
     }
 
+    setLoading(true);
     try {
-      await apiClient.userService.EditUserPassword({
-        userId: data.value?.userId,
+      await editUserPassword({
+        userId: data.value?.userId!,
         newPassword: values.new_password,
       });
-
-      setLoading(false);
-      modalApi.close();
 
       notification.success({
         message: $t('ui.notification.update_status_success'),
       });
-    } catch {
-      setLoading(false);
-
+      modalApi.close();
+    } catch (error) {
+      console.error('Failed to update user password:', error);
       notification.error({
         message: $t('ui.notification.update_status_failed'),
       });
+    } finally {
+      setLoading(false);
     }
   },
 
-  onOpenChange(isOpen: boolean) {
+  async onOpenChange(isOpen: boolean) {
     if (isOpen) {
-      // 获取传入的数据
-      data.value = modalApi.getData<any>();
-
+      data.value = modalApi.getData<{ userId?: string }>();
+      await baseFormApi.resetForm();
       setLoading(false);
-
     }
   },
 });
@@ -110,6 +102,6 @@ function setLoading(loading: boolean) {
 
 <template>
   <Modal :title="$t('page.user.button.editPassword')">
-    <BaseForm />
+    <BaseForm class="pt-1" />
   </Modal>
 </template>

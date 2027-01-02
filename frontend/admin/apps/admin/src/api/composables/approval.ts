@@ -168,3 +168,58 @@ export function approvalStatusToColor(
     }
   }
 }
+
+// ==============================
+// 审批业务类型枚举与工具函数
+// ==============================
+
+export const approvalBizTypeList = computed(() => [
+  { value: 'PURCHASE_ORDER', label: t('enum.approval.bizType.PURCHASE_ORDER') },
+  { value: 'SALES_ORDER', label: t('enum.approval.bizType.SALES_ORDER') },
+  { value: 'PAYMENT', label: t('enum.approval.bizType.PAYMENT') },
+  { value: 'RECEIPT', label: t('enum.approval.bizType.RECEIPT') },
+  { value: 'REPLENISHMENT', label: t('enum.approval.bizType.REPLENISHMENT') },
+  { value: 'EXPENSE_CLAIM', label: t('enum.approval.bizType.EXPENSE_CLAIM') },
+  { value: 'STOCK_COUNT', label: t('enum.approval.bizType.STOCK_COUNT') },
+  { value: 'STOCK_TRANSFER', label: t('enum.approval.bizType.STOCK_TRANSFER') },
+]);
+
+export function approvalBizTypeToName(bizType?: string): string {
+  if (!bizType) return '—';
+  const matched = approvalBizTypeList.value.find(
+    (item) => item.value === bizType,
+  );
+  return matched ? matched.label : bizType;
+}
+
+export function approvalBizTypeToColor(bizType?: string): string {
+  switch (bizType) {
+    case 'EXPENSE_CLAIM': {
+      return 'magenta';
+    }
+    case 'PAYMENT': {
+      return 'volcano';
+    }
+    case 'PURCHASE_ORDER': {
+      return 'blue';
+    }
+    case 'RECEIPT': {
+      return 'green';
+    }
+    case 'REPLENISHMENT': {
+      return 'gold';
+    }
+    case 'SALES_ORDER': {
+      return 'cyan';
+    }
+    case 'STOCK_COUNT': {
+      return 'purple';
+    }
+    case 'STOCK_TRANSFER': {
+      return 'geekblue';
+    }
+    default: {
+      return 'default';
+    }
+  }
+}

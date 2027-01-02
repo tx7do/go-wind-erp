@@ -140,7 +140,8 @@
     "status": {
       "SUCCESS": "成功",
       "FAILED": "失败",
-      "PARTIAL": "部分成功"
+      "PARTIAL": "部分成功",
+      "LOCKED": "已锁定"
     },
     "actionType": {
       "LOGIN": "用户登录",
@@ -151,6 +152,24 @@
       "LOW": "低风险",
       "MEDIUM": "中风险",
       "HIGH": "高风险"
+    },
+    "riskFactor": {
+      "FAILED_LOGIN": "登录失败",
+      "UNKNOWN_USER": "未知用户",
+      "ANONYMOUS_LOGIN": "匿名登录",
+      "UNKNOWN_DEVICE": "未知设备",
+      "MFA_FAILED": "MFA 验证失败",
+      "MFA_UNVERIFIED": "MFA 未验证",
+      "IP_MISSING": "缺少 IP",
+      "INTERNAL_IP": "内网 IP",
+      "EXTERNAL_IP": "外网 IP",
+      "PASSWORD_FAILURE": "密码错误",
+      "MFA_FAILURE_REASON": "MFA 失败原因",
+      "NO_SESSION": "无会话",
+      "NO_REQUEST_ID": "缺少请求 ID",
+      "HIGH_RISK_SCORE": "高风险评分",
+      "MEDIUM_RISK_SCORE": "中风险评分",
+      "LOW_RISK_SCORE": "低风险评分"
     }
   },
   "operationAuditLog": {
@@ -183,6 +202,16 @@
       "SCAN": "扫描",
       "ADMIN_OPERATION": "管理类操作",
       "OTHER": "其他"
+    },
+    "dataCategory": {
+      "USER_DATA": "用户数据",
+      "ORG_DATA": "组织数据",
+      "ACCESS_CONTROL": "权限配置",
+      "TENANT_DATA": "租户数据",
+      "MESSAGE_DATA": "消息数据",
+      "AUDIT_LOG": "审计日志",
+      "SYSTEM_CONFIG": "系统配置",
+      "UNKNOWN": "其他"
     }
   },
   "permissionAuditLog": {
@@ -259,6 +288,16 @@
       "Approved": "已通过",
       "Rejected": "已驳回",
       "Cancelled": "已撤销"
+    },
+    "bizType": {
+      "PURCHASE_ORDER": "采购单",
+      "SALES_ORDER": "销售单",
+      "PAYMENT": "付款单",
+      "RECEIPT": "收款单",
+      "REPLENISHMENT": "补货建议",
+      "EXPENSE_CLAIM": "费用报销",
+      "STOCK_COUNT": "盘点单",
+      "STOCK_TRANSFER": "调拨单"
     }
   },
   "procurement": {
@@ -330,5 +369,103 @@
       "REVENUE": "收入",
       "EXPENSE": "费用"
     }
+  },
+  "config": {
+    "valueType": {
+      "STRING": "字符串",
+      "BOOL": "布尔",
+      "INT": "整数"
+    }
+  },
+  "plan": {
+    "version": {
+      "FREE": "免费版",
+      "STANDARD": "标准版",
+      "ENTERPRISE": "企业版"
+    },
+    "expiryPolicy": {
+      "BLOCK_LOGIN": "禁止登录",
+      "FREEZE": "冻结",
+      "READONLY": "只读"
+    },
+    "quotaType": {
+      "STORAGE": "存储空间",
+      "USER_LIMIT": "用户上限",
+      "API_CALL": "API 调用量",
+      "AI_TOKENS": "AI Token 用量"
+    }
+  },
+  "notificationDelivery": {
+    "eventType": {
+      "PASSWORD_RESET_CODE": "密码重置码",
+      "CONTACT_BIND_CODE": "联系人绑定码",
+      "PHONE_BIND_CODE": "手机号绑定码",
+      "CHANNEL_TEST_EMAIL": "渠道测试邮件",
+      "CHANNEL_TEST_SMS": "短信渠道测试",
+      "CHANNEL_TEST_EXT": "扩展渠道测试",
+      "INTERNAL_MESSAGE": "站内信",
+      "MONITOR_ALERT": "监控告警",
+      "PLAN_EXPIRING": "套餐到期提醒",
+      "QUOTA_EXCEEDED": "配额水位告警",
+      "APPROVAL_FINISHED": "审批完成"
+    },
+    "channel": {
+      "EMAIL": "邮件",
+      "SMS": "短信",
+      "EXT": "扩展渠道",
+      "WEBHOOK": "Webhook",
+      "INTERNAL": "站内信"
+    },
+    "status": {
+      "SENDING": "发送中",
+      "SENT": "已送达",
+      "FAILED": "发送失败",
+      "SKIPPED": "未配置渠道"
+    }
+  },
+  "notificationRule": {
+    "eventType": {
+      "PASSWORD_RESET_CODE": "密码重置码",
+      "CONTACT_BIND_CODE": "联系人绑定码",
+      "CHANNEL_TEST_EMAIL": "渠道测试邮件",
+      "INTERNAL_MESSAGE": "站内信",
+      "MONITOR_ALERT": "监控告警",
+      "CHANNEL_TEST_SMS": "短信渠道测试",
+      "PHONE_BIND_CODE": "手机号绑定验证码",
+      "CHANNEL_TEST_EXT": "扩展渠道测试",
+      "PLAN_EXPIRING": "套餐到期提醒",
+      "QUOTA_EXCEEDED": "配额水位告警",
+      "APPROVAL_FINISHED": "审批完成"
+    },
+    "channel": {
+      "EMAIL": "邮件",
+      "SMS": "短信",
+      "WEBHOOK": "Webhook",
+      "INTERNAL": "站内信",
+      "EXT": "扩展渠道"
+    },
+    "asyncMode": {
+      "ASYNC": "异步",
+      "SYNC": "同步"
+    },
+    "enabled": {
+      "ON": "已启用",
+      "OFF": "已停用"
+    }
+  },
+  "module": {
+    "DASHBOARD": "仪表盘",
+    "OPM": "组织与人员",
+    "SYSTEM": "系统配置",
+    "DICT": "字典管理",
+    "TENANT": "租户管理",
+    "PERMISSION": "权限管理",
+    "LOG": "审计日志",
+    "INTERNAL_MESSAGE": "站内消息",
+    "FILE": "文件管理",
+    "TASK": "任务调度",
+    "WORKFLOW": "工作流",
+    "AI": "AI 助手",
+    "PRINT": "打印"
   }
 }

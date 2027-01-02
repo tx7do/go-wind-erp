@@ -1,31 +1,181 @@
 <script lang="ts" setup>
 import type { VxeGridProps } from '#/adapter/vxe-table';
+import type { SearchFieldDef } from '#/components/DynamicSearchBar.vue';
+import type { ErpGridQueryParams } from '#/components/ErpListGrid.vue';
 
-import { h } from 'vue';
+import { computed, h, ref } from 'vue';
 
-import { Page, useVbenDrawer, type VbenFormProps } from '@vben/common-ui';
-import { LucideFilePenLine, LucideTrash2 } from '@vben/icons';
+import { Page, useVbenDrawer } from '@vben/common-ui';
+import {
+  IconifyIcon,
+  LucideFilePenLine,
+  LucidePlus,
+  LucideTrash2,
+} from '@vben/icons';
 
-import dayjs from 'dayjs';
-import { notification } from 'ant-design-vue';
+import {
+  Button as AButton,
+  Tag as ATag,
+  message,
+  notification,
+} from 'ant-design-vue';
 
-import { useVbenVxeGrid } from '#/adapter/vxe-table';
 import {
   apiClient,
-  centsToYuan,
   fetchListPayables,
   PaginationQuery,
+  type financeservicev1_Payable as Payable,
   payableStatusList,
   payableStatusToColor,
   payableStatusToName,
-  type financeservicev1_Payable as Payable,
 } from '#/api';
-import { $t } from '#/locales';
+import ErpListGrid from '#/components/ErpListGrid.vue';
 import TableActions, { type TableAction } from '#/components/TableActions.vue';
+import { $t } from '#/locales';
+import { getCommonDateRangePresets } from '#/utils/date-presets';
 
 import PayableDrawer from './payable-drawer.vue';
 
-function buildActions(row: Payable): TableAction[] {
+const gridRef = ref<InstanceType<typeof ErpListGrid>>();
+
+const searchFields = computed<SearchFieldDef[]>(() => [
+  {
+    key: 'payableNumber',
+    label: $t('page.payable.payableNumber'),
+    type: 'text',
+    defaultVisible: true,
+    placeholder: $t('ui.placeholder.input'),
+    widthClass: 'w-40',
+  },
+  {
+    key: 'supplierCode',
+    label: $t('page.payable.supplierCode'),
+    type: 'text',
+    defaultVisible: true,
+    placeholder: $t('ui.placeholder.input'),
+    widthClass: 'w-36',
+  },
+  {
+    key: 'status',
+    label: $t('page.payable.status'),
+    type: 'select',
+    defaultVisible: true,
+    options: payableStatusList.value,
+    placeholder: $t('ui.placeholder.select'),
+    widthClass: 'w-32',
+  },
+  {
+    key: 'createdAt',
+    label: $t('ui.table.createdAt'),
+    type: 'dateRange',
+    defaultVisible: false,
+    rangeKeys: ['created_at__gte', 'created_at__lte'],
+    presets: getCommonDateRangePresets(),
+  },
+  {
+    key: 'poRef',
+    label: $t('page.payable.poRef'),
+    type: 'text',
+    defaultVisible: false,
+    placeholder: $t('ui.placeholder.input'),
+    widthClass: 'w-40',
+  },
+  {
+    key: 'amountRange',
+    label: $t('page.payable.amount'),
+    type: 'numberRange',
+    defaultVisible: false,
+    rangeKeys: ['amount__gte', 'amount__lte'],
+    toCents: true,
+  },
+  {
+    key: 'remark',
+    label: $t('ui.table.remark'),
+    type: 'text',
+    defaultVisible: false,
+    placeholder: $t('ui.placeholder.input'),
+    widthClass: 'w-44',
+  },
+]);
+
+const columns: VxeGridProps<Payable>['columns'] = [
+  { title: $t('ui.table.seq'), type: 'seq', width: 60, align: 'center' },
+  {
+    title: $t('page.payable.payableNumber'),
+    field: 'payableNumber',
+    minWidth: 165,
+    slots: { default: 'payableNumber' },
+  },
+  {
+    title: $t('page.payable.poRef'),
+    field: 'poRef',
+    minWidth: 145,
+    className: 'font-mono text-xs',
+    formatter: ({ cellValue }) => cellValue || '—',
+  },
+  {
+    title: $t('page.payable.supplierCode'),
+    field: 'supplierCode',
+    width: 120,
+    className: 'font-mono text-xs',
+  },
+  {
+    title: $t('page.payable.amount'),
+    field: 'amount',
+    width: 150,
+    align: 'right',
+    slots: { default: 'amount' },
+  },
+  {
+    title: $t('page.payable.paidAmount'),
+    field: 'paidAmount',
+    width: 140,
+    align: 'right',
+    slots: { default: 'paidAmount' },
+  },
+  {
+    title: $t('page.payable.status'),
+    field: 'status',
+    width: 110,
+    align: 'center',
+    slots: { default: 'status' },
+  },
+  {
+    title: $t('ui.table.createdAt'),
+    field: 'createdAt',
+    formatter: 'formatDateTime',
+    width: 175,
+    className: 'tabular-nums',
+  },
+  {
+    title: $t('ui.table.action'),
+    field: 'action',
+    fixed: 'right',
+    slots: { default: 'action' },
+    width: 155,
+    align: 'center',
+  },
+];
+
+function queryFn({ page, pageSize, formValues }: ErpGridQueryParams) {
+  return fetchListPayables(
+    new PaginationQuery({
+      paging: { page, pageSize },
+      formValues,
+    }),
+  );
+}
+
+function formatMoney(cents?: null | number | string): string {
+  const num = Number(cents ?? 0);
+  if (Number.isNaN(num)) return '0.00';
+  return (num / 100).toLocaleString('zh-CN', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}
+
+function buildActions(): TableAction[] {
   return [
     {
       key: 'edit',
@@ -48,193 +198,120 @@ function buildActions(row: Payable): TableAction[] {
   ];
 }
 
-const formOptions: VbenFormProps = {
-  collapsed: false,
-  showCollapseButton: false,
-  submitOnEnter: true,
-  wrapperClass: 'grid-cols-1 md:grid-cols-2 lg:grid-cols-4',
-  schema: [
-    {
-      component: 'Input',
-      fieldName: 'payableNumber',
-      label: $t('page.payable.payableNumber'),
-      componentProps: {
-        placeholder: $t('ui.placeholder.input'),
-        allowClear: true,
-      },
-    },
-    {
-      component: 'Input',
-      fieldName: 'supplierCode',
-      label: $t('page.payable.supplierCode'),
-      componentProps: {
-        placeholder: $t('ui.placeholder.input'),
-        allowClear: true,
-      },
-    },
-    {
-      component: 'Select',
-      fieldName: 'status',
-      label: $t('page.payable.status'),
-      componentProps: {
-        options: payableStatusList,
-        placeholder: $t('ui.placeholder.select'),
-        allowClear: true,
-        showSearch: true,
-      },
-    },
-    {
-      component: 'RangePicker',
-      fieldName: 'createdAt',
-      label: $t('ui.table.createdAt'),
-      componentProps: {
-        allowClear: true,
-        presets: [
-          { label: $t('ui.dateRange.today'), value: [dayjs().startOf('day'), dayjs().endOf('day')] },
-          { label: $t('ui.dateRange.yesterday'), value: [dayjs().subtract(1, 'day').startOf('day'), dayjs().subtract(1, 'day').endOf('day')] },
-          { label: $t('ui.dateRange.thisWeek'), value: [dayjs().startOf('week'), dayjs().endOf('week')] },
-          { label: $t('ui.dateRange.lastWeek'), value: [dayjs().subtract(1, 'week').startOf('week'), dayjs().subtract(1, 'week').endOf('week')] },
-          { label: $t('ui.dateRange.thisMonth'), value: [dayjs().startOf('month'), dayjs().endOf('month')] },
-          { label: $t('ui.dateRange.lastMonth'), value: [dayjs().subtract(1, 'month').startOf('month'), dayjs().subtract(1, 'month').endOf('month')] },
-        ],
-      },
-    },
-  ],
-};
-
-const gridOptions: VxeGridProps<Payable> = {
-  toolbarConfig: {
-    custom: true,
-    export: true,
-    refresh: true,
-    zoom: true,
-  },
-  height: 'auto',
-  exportConfig: {},
-  pagerConfig: {},
-  rowConfig: {
-    isHover: true,
-  },
-
-  proxyConfig: {
-    ajax: {
-      query: async ({ page }, formValues) => {
-        const { createdAt, ...rest } = formValues;
-        return await fetchListPayables(
-          new PaginationQuery({
-            paging: { page: page.currentPage, pageSize: page.pageSize },
-            formValues: {
-              ...rest,
-              ...(createdAt?.length === 2
-                ? {
-                    created_at__gte: dayjs(createdAt[0]).startOf('day').format('YYYY-MM-DD HH:mm:ss'),
-                    created_at__lte: dayjs(createdAt[1]).endOf('day').format('YYYY-MM-DD HH:mm:ss'),
-                  }
-                : {}),
-            },
-          }),
-        );
-      },
-    },
-  },
-
-  columns: [
-    { title: $t('ui.table.seq'), type: 'seq', width: 50 },
-    { title: $t('page.payable.payableNumber'), field: 'payableNumber' },
-    { title: $t('page.payable.poRef'), field: 'poRef' },
-    { title: $t('page.payable.supplierCode'), field: 'supplierCode' },
-    {
-      title: $t('page.payable.amount'),
-      field: 'amount',
-      formatter: ({ cellValue }) => centsToYuan(cellValue),
-    },
-    {
-      title: $t('page.payable.paidAmount'),
-      field: 'paidAmount',
-      formatter: ({ cellValue }) => centsToYuan(cellValue),
-    },
-    {
-      title: $t('page.payable.status'),
-      field: 'status',
-      slots: { default: 'status' },
-    },
-    {
-      title: $t('ui.table.createdAt'),
-      field: 'createdAt',
-      formatter: 'formatDateTime',
-      width: 140,
-    },
-    {
-      title: $t('ui.table.action'),
-      field: 'action',
-      fixed: 'right',
-      slots: { default: 'action' },
-      width: 200,
-    },
-  ],
-};
-
-const [Grid, gridApi] = useVbenVxeGrid({ gridOptions, formOptions });
-
 const [Drawer, drawerApi] = useVbenDrawer({
   connectedComponent: PayableDrawer,
-
   onOpenChange(isOpen: boolean) {
-    if (!isOpen) {
-      gridApi.reload();
-    }
+    if (!isOpen) gridRef.value?.reload();
   },
 });
 
-function openModal(create: boolean, row?: any) {
-  drawerApi.setData({ create, row });
+function handleCreate() {
+  drawerApi.setData({ create: true });
   drawerApi.open();
 }
 
-function handleCreate() {
-  openModal(true);
+function handleDetail(row: Payable) {
+  drawerApi.setData({ create: false, row });
+  drawerApi.open();
 }
 
-// 详情抽屉承载记账/付款/取消动作。
-function handleDetail(row: any) {
-  openModal(false, row);
+async function handleCopy(val?: string) {
+  if (!val) return;
+  try {
+    await navigator.clipboard.writeText(val);
+    message.success(val);
+  } catch {
+    // ignore clipboard errors
+  }
 }
 
-async function handleDelete(row: any) {
+async function handleDelete(row: Payable) {
+  if (!row.id) return;
   try {
     await apiClient.payableService.Delete({ id: row.id });
-
-    notification.success({
-      message: $t('ui.notification.delete_success'),
-    });
-
-    await gridApi.reload();
+    notification.success({ message: $t('ui.notification.delete_success') });
+    await gridRef.value?.reload();
   } catch {
-    notification.error({
-      message: $t('ui.notification.delete_failed'),
-    });
+    notification.error({ message: $t('ui.notification.delete_failed') });
   }
 }
 </script>
 
 <template>
   <Page auto-content-height>
-    <Grid :table-title="$t('menu.finance.payable')">
+    <ErpListGrid
+      ref="gridRef"
+      :columns="columns"
+      :query-fn="queryFn"
+      :search-fields="searchFields"
+      :title="$t('menu.finance.payable')"
+      storage-key="erp-payable-search-fields"
+    >
       <template #toolbar-tools>
-        <a-button class="mr-2" type="primary" @click="handleCreate">
+        <AButton
+          class="mr-2 inline-flex items-center gap-1"
+          type="primary"
+          @click="handleCreate"
+        >
+          <template #icon>
+            <LucidePlus class="size-4" />
+          </template>
           {{ $t('page.payable.button.create') }}
-        </a-button>
+        </AButton>
+      </template>
+
+      <template #payableNumber="{ row }">
+        <div class="group/code inline-flex items-center gap-1.5">
+          <button
+            type="button"
+            class="hover:text-primary cursor-pointer font-mono text-xs font-medium tracking-wide transition-colors"
+            @click="handleDetail(row)"
+          >
+            {{ row.payableNumber || '—' }}
+          </button>
+          <button
+            v-if="row.payableNumber"
+            type="button"
+            class="text-muted-foreground/0 hover:text-primary group-hover/code:text-muted-foreground cursor-pointer transition-colors"
+            :title="$t('page.payable.payableNumber')"
+            @click.stop="handleCopy(row.payableNumber)"
+          >
+            <IconifyIcon class="size-3.5" icon="lucide:copy" />
+          </button>
+        </div>
+      </template>
+
+      <template #amount="{ row }">
+        <span class="font-mono font-medium tabular-nums">
+          <span class="text-muted-foreground mr-0.5 text-xs font-normal">¥</span>
+          {{ formatMoney(row.amount) }}
+        </span>
+      </template>
+
+      <template #paidAmount="{ row }">
+        <span
+          :class="
+            Number(row.paidAmount ?? 0) === 0
+              ? 'text-muted-foreground/60'
+              : 'text-emerald-500 font-medium'
+          "
+          class="font-mono tabular-nums"
+        >
+          {{ formatMoney(row.paidAmount) }}
+        </span>
       </template>
 
       <template #status="{ row }">
-        <a-tag :color="payableStatusToColor(row.status)">
+        <ATag :color="payableStatusToColor(row.status)" class="!m-0">
           {{ payableStatusToName(row.status) }}
-        </a-tag>
+        </ATag>
       </template>
+
       <template #action="{ row }">
-        <TableActions :row="row" :actions="buildActions(row)" />
+        <TableActions :actions="buildActions()" :row="row" />
       </template>
-    </Grid>
+    </ErpListGrid>
+
     <Drawer />
   </Page>
 </template>

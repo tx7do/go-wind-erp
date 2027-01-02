@@ -1,37 +1,94 @@
 <script lang="ts" setup>
 import type { VxeGridProps } from '#/adapter/vxe-table';
+import type { approvalservicev1_ApprovalFlow as ApprovalFlow } from '#/api';
+import type { SearchFieldDef } from '#/components/DynamicSearchBar.vue';
 
-import { onMounted, ref } from 'vue';
+import type { RoleOption } from './flow-drawer.vue';
 
-import { Page } from '@vben/common-ui';
+import { computed, h, onMounted, ref } from 'vue';
 
-import { useVbenVxeGrid } from '#/adapter/vxe-table';
+import { Page, useVbenDrawer } from '@vben/common-ui';
+import {
+  LucideArrowRight,
+  LucideFilePenLine,
+  LucidePlus,
+  LucideTrash2,
+} from '@vben/icons';
 import { $t } from '@vben/locales';
 
-import { notification } from 'ant-design-vue';
+import {
+  Button as AButton,
+  Tag as ATag,
+  Tooltip as ATooltip,
+  notification,
+} from 'ant-design-vue';
 
+import { useVbenVxeGrid } from '#/adapter/vxe-table';
 import {
   apiClient,
+  approvalBizTypeList,
+  approvalBizTypeToColor,
+  approvalBizTypeToName,
   fetchListApprovalFlows,
   fetchListRoles,
-  flowBizTypeToName,
   PaginationQuery,
-  type approvalservicev1_ApprovalFlow as ApprovalFlow,
 } from '#/api';
+import DynamicSearchBar from '#/components/DynamicSearchBar.vue';
+import TableActions, { type TableAction } from '#/components/TableActions.vue';
+
+import FlowDrawer from './flow-drawer.vue';
 
 defineOptions({ name: 'ApprovalFlowManagement' });
 
 const flows = ref<ApprovalFlow[]>([]);
-const roleOptions = ref<{ label: string; value: string }[]>([]);
+const roleOptions = ref<RoleOption[]>([]);
+const tableLoading = ref(false);
 
-const modalOpen = ref(false);
-const editingId = ref<number | null>(null);
-const form = ref({ bizType: '', name: '' });
-// 级编辑行：seq 由数组顺序隐含（提交时 1..N 重排）
-const stepRows = ref<{ name: string; roleCode: string }[]>([]);
-const saving = ref(false);
+const activeFilters = ref<{ bizType?: string; name?: string }>({});
 
+const searchFields = computed<SearchFieldDef[]>(() => [
+  {
+    key: 'name',
+    label: $t('page.approvalFlow.name'),
+    type: 'text',
+    defaultVisible: true,
+    placeholder: $t('page.approvalFlow.searchPlaceholder'),
+    widthClass: 'w-52',
+  },
+  {
+    key: 'bizType',
+    label: $t('page.approvalFlow.bizTypeLabel'),
+    type: 'select',
+    defaultVisible: true,
+    options: approvalBizTypeList.value,
+    placeholder: $t('ui.placeholder.select'),
+    widthClass: 'w-36',
+  },
+]);
 
+const roleNameMap = computed(() => {
+  const map = new Map<string, string>();
+  for (const item of roleOptions.value) {
+    map.set(item.value, item.name || item.value);
+  }
+  return map;
+});
+
+const filteredFlows = computed(() => {
+  const kw = (activeFilters.value.name ?? '').trim().toLowerCase();
+  const bizType = activeFilters.value.bizType;
+  return flows.value.filter((f) => {
+    if (bizType && f.bizType !== bizType) {
+      return false;
+    }
+    if (kw) {
+      const name = (f.name ?? '').toLowerCase();
+      const bizLabel = approvalBizTypeToName(f.bizType).toLowerCase();
+      return name.includes(kw) || bizLabel.includes(kw);
+    }
+    return true;
+  });
+});
 
 async function loadRoles() {
   try {
@@ -41,95 +98,164 @@ async function loadRoles() {
     roleOptions.value = (resp?.items ?? [])
       .filter((r: any) => r.code)
       .map((r: any) => ({
-        label: `${r.code} — ${r.name}`,
+        label: r.name ? `${r.code} — ${r.name}` : r.code,
+        name: r.name || r.code,
         value: r.code,
       }));
   } catch {
-    // 角色拉取失败时下拉为空，保存仍可用（手输不可行则重进页面）
+    roleOptions.value = [];
   }
 }
 
 onMounted(loadRoles);
 
-const bizTypeOptions = [
-  { value: 'PURCHASE_ORDER', label: $t('page.approvalFlow.bizType.PURCHASE_ORDER') },
-  { value: 'SALES_ORDER', label: $t('page.approvalFlow.bizType.SALES_ORDER') },
-  { value: 'PAYMENT', label: $t('page.approvalFlow.bizType.PAYMENT') },
-  { value: 'RECEIPT', label: $t('page.approvalFlow.bizType.RECEIPT') },
-];
+function resolveRoleName(roleCode?: string): string {
+  if (!roleCode) return '';
+  return roleNameMap.value.get(roleCode) || roleCode;
+}
+
+function buildActions(): TableAction[] {
+  return [
+    {
+      key: 'edit',
+      label: $t('common.edit'),
+      icon: h(LucideFilePenLine),
+      onClick: (r) => handleEdit(r),
+    },
+    {
+      key: 'delete',
+      label: $t('common.delete'),
+      icon: h(LucideTrash2),
+      danger: true,
+      confirm: {
+        title: $t('ui.text.do_you_want_delete', {
+          moduleName: $t('page.approvalFlow.moduleName'),
+        }),
+      },
+      onClick: (r) => handleDelete(r),
+    },
+  ];
+}
 
 const gridOptions: VxeGridProps<ApprovalFlow> = {
   toolbarConfig: { custom: true, refresh: true, zoom: true },
   height: 'auto',
   pagerConfig: { enabled: false },
+  rowConfig: { isHover: true },
+  columnConfig: { resizable: true },
   proxyConfig: {
     ajax: {
       query: async () => {
+        tableLoading.value = true;
         try {
           const resp = await fetchListApprovalFlows(
             new PaginationQuery({ paging: { page: 1, pageSize: 100 } }),
           );
           const items = (resp?.items ?? []) as ApprovalFlow[];
           flows.value = items;
-          return { items, total: items.length };
+          return {
+            items: filteredFlows.value,
+            total: filteredFlows.value.length,
+          };
         } catch {
           notification.error({ message: $t('ui.notification.load_failed') });
           return { items: [], total: 0 };
+        } finally {
+          tableLoading.value = false;
         }
       },
     },
   },
   columns: [
+    { title: $t('ui.table.seq'), type: 'seq', width: 60, align: 'center' },
     {
       title: $t('page.approvalFlow.bizTypeLabel'),
       field: 'bizType',
-      formatter: ({ cellValue }) => flowBizTypeToName(cellValue as string),
+      width: 120,
+      align: 'center',
+      slots: { default: 'bizType' },
     },
-    { title: $t('page.approvalFlow.name'), field: 'name' },
+    {
+      title: $t('page.approvalFlow.name'),
+      field: 'name',
+      minWidth: 200,
+      showOverflow: 'tooltip',
+      align: 'left',
+      slots: { default: 'name' },
+    },
     {
       title: $t('page.approvalFlow.stepsCount'),
-      field: 'steps',
-      formatter: ({ row }) => (row.steps ?? []).length,
+      field: 'stepsCount',
       width: 90,
+      align: 'center',
+      slots: { default: 'stepsCount' },
     },
     {
       title: $t('page.approvalFlow.stepsOverview'),
       field: 'steps',
-      formatter: ({ row }) => stepsText(row),
+      minWidth: 380,
+      align: 'left',
+      showOverflow: false,
+      slots: { default: 'steps' },
     },
     {
-      title: $t('ui.table.createdAt'),
-      field: 'createdAt',
-      formatter: 'formatDateTime',
+      title: $t('ui.table.action'),
+      field: 'action',
+      fixed: 'right',
+      slots: { default: 'action' },
       width: 150,
+      align: 'center',
     },
-    { title: $t('ui.table.action'), field: 'op', slots: { default: 'op' }, width: 130 },
   ],
 };
 
-const [Grid, gridApi] = useVbenVxeGrid({ gridOptions });
+const [Grid, gridApi] = useVbenVxeGrid({
+  formOptions: {
+    schema: [],
+    showDefaultActions: false,
+  },
+  gridOptions,
+});
 
-function stepsText(record: any) {
-  return (record.steps ?? [])
-    .map((st: any, i: number) => `${i + 1}. ${st.name} [${st.roleCode}]`)
-    .join(' → ');
+const [Drawer, drawerApi] = useVbenDrawer({
+  connectedComponent: FlowDrawer,
+  async onOpenChange(isOpen: boolean) {
+    if (isOpen) return;
+    const data = drawerApi.getData<{ saved?: boolean }>();
+    if (data?.saved) {
+      await gridApi.query();
+    }
+  },
+});
+
+function handleSearch(values: Record<string, any>) {
+  activeFilters.value = {
+    bizType: values.bizType || undefined,
+    name: values.name || '',
+  };
+  gridApi.grid?.loadData(filteredFlows.value);
+}
+
+function handleReset() {
+  activeFilters.value = {};
+  gridApi.grid?.loadData(filteredFlows.value);
 }
 
 function handleCreate() {
-  editingId.value = null;
-  form.value = { bizType: 'PURCHASE_ORDER', name: '' };
-  stepRows.value = [{ name: '', roleCode: '' }];
-  modalOpen.value = true;
+  drawerApi.setData({
+    mode: 'create',
+    roleOptions: roleOptions.value,
+  });
+  drawerApi.open();
 }
 
-function handleEdit(record: any) {
-  editingId.value = record.id ?? null;
-  form.value = { bizType: record.bizType ?? '', name: record.name ?? '' };
-  stepRows.value = (record.steps ?? []).map((st: any) => ({
-    name: st.name ?? '',
-    roleCode: st.roleCode ?? '',
-  }));
-  modalOpen.value = true;
+function handleEdit(record: ApprovalFlow) {
+  drawerApi.setData({
+    mode: 'edit',
+    roleOptions: roleOptions.value,
+    row: record,
+  });
+  drawerApi.open();
 }
 
 async function handleDelete(record: any) {
@@ -141,141 +267,107 @@ async function handleDelete(record: any) {
     notification.error({ message: $t('ui.notification.delete_failed') });
   }
 }
-
-function addStep() {
-  stepRows.value.push({ name: '', roleCode: '' });
-}
-
-function removeStep(index: number) {
-  stepRows.value.splice(index, 1);
-}
-
-async function handleSave() {
-  if (!form.value.bizType || !form.value.name) {
-    notification.warning({ message: $t('page.approvalFlow.formInvalid') });
-    return;
-  }
-  const steps = stepRows.value.filter((r) => r.roleCode);
-  if (steps.length === 0) {
-    notification.warning({ message: $t('page.approvalFlow.stepsRequired') });
-    return;
-  }
-
-  saving.value = true;
-  try {
-    const payload = {
-      bizType: form.value.bizType,
-      name: form.value.name,
-      steps: steps.map((r) => ({ name: r.name, roleCode: r.roleCode })),
-    };
-    if (editingId.value) {
-      await apiClient.approvalFlowService.Update({
-        data: { id: editingId.value, ...payload },
-      } as any);
-    } else {
-      await apiClient.approvalFlowService.Create({ data: payload } as any);
-    }
-    notification.success({ message: $t('ui.notification.operation_success') });
-    modalOpen.value = false;
-    await gridApi.query();
-  } catch (e: any) {
-    notification.error({
-      message: e?.message || $t('ui.notification.operation_failed'),
-    });
-  } finally {
-    saving.value = false;
-  }
-}
 </script>
 
 <template>
   <Page auto-content-height>
     <Grid :table-title="$t('page.approvalFlow.moduleName')">
-      <template #toolbar-tools>
-        <a-button class="mr-2" type="primary" @click="handleCreate">
-          {{ $t('page.approvalFlow.button.create') }}
-        </a-button>
+      <template #form>
+        <DynamicSearchBar
+          embedded
+          :fields="searchFields"
+          :loading="tableLoading"
+          storage-key="erp-approval-flow-search-fields"
+          @reset="handleReset"
+          @search="handleSearch"
+        />
       </template>
-      <template #op="{ row }">
-        <div class="flex gap-1">
-          <a-button size="small" @click="handleEdit(row)">
-            {{ $t('ui.button.edit') }}
-          </a-button>
-          <a-popconfirm
-            :title="$t('ui.text.do_you_want_delete', { moduleName: $t('page.approvalFlow.moduleName') })"
-            @confirm="handleDelete(row)"
+
+      <template #toolbar-tools>
+        <AButton
+          class="mr-2 inline-flex items-center gap-1"
+          type="primary"
+          @click="handleCreate"
+        >
+          <template #icon>
+            <LucidePlus class="size-4" />
+          </template>
+          {{ $t('page.approvalFlow.button.create') }}
+        </AButton>
+      </template>
+
+      <template #bizType="{ row }">
+        <ATag
+          :color="approvalBizTypeToColor(row.bizType)"
+          class="!m-0 cursor-pointer text-xs"
+          @click="handleEdit(row)"
+        >
+          {{ approvalBizTypeToName(row.bizType) }}
+        </ATag>
+      </template>
+
+      <template #name="{ row }">
+        <button
+          type="button"
+          class="hover:text-primary max-w-full cursor-pointer truncate text-left font-medium transition-colors"
+          @click="handleEdit(row)"
+        >
+          {{ row.name || '—' }}
+        </button>
+      </template>
+
+      <template #stepsCount="{ row }">
+        <ATag class="!m-0 rounded-full font-mono text-xs tabular-nums">
+          {{
+            $t('page.approvalFlow.stepsBadge', {
+              count: (row.steps ?? []).length,
+            })
+          }}
+        </ATag>
+      </template>
+
+      <template #steps="{ row }">
+        <div class="flex flex-wrap items-center gap-x-1.5 gap-y-2 py-2">
+          <template v-for="(st, i) in row.steps ?? []" :key="i">
+            <LucideArrowRight
+              v-if="i > 0"
+              class="text-muted-foreground size-3.5 shrink-0"
+            />
+            <ATooltip :title="st.roleCode || undefined">
+              <span
+                class="bg-muted/50 border-border inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs leading-tight"
+              >
+                <span
+                  class="bg-primary/15 text-primary flex size-4 shrink-0 items-center justify-center rounded-full font-mono text-[10px] font-semibold"
+                >
+                  {{ i + 1 }}
+                </span>
+                <span class="text-foreground font-medium">
+                  {{ st.name || $t('page.approvalFlow.defaultStepName') }}
+                </span>
+                <span
+                  v-if="st.roleCode"
+                  class="text-muted-foreground text-[11px]"
+                >
+                  · {{ resolveRoleName(st.roleCode) }}
+                </span>
+              </span>
+            </ATooltip>
+          </template>
+          <span
+            v-if="(row.steps ?? []).length === 0"
+            class="text-muted-foreground text-xs"
           >
-            <a-button danger size="small">
-              {{ $t('ui.button.delete') }}
-            </a-button>
-          </a-popconfirm>
+            —
+          </span>
         </div>
+      </template>
+
+      <template #action="{ row }">
+        <TableActions :actions="buildActions()" :row="row" />
       </template>
     </Grid>
 
-    <a-modal
-      v-model:open="modalOpen"
-      :title="
-        editingId
-          ? $t('ui.modal.edit', { moduleName: $t('page.approvalFlow.moduleName') })
-          : $t('ui.modal.create', { moduleName: $t('page.approvalFlow.moduleName') })
-      "
-      :confirm-loading="saving"
-      width="560px"
-      @ok="handleSave"
-    >
-      <div class="flex flex-col gap-3 pt-2">
-        <div class="flex items-center gap-2">
-          <span class="w-24 shrink-0">{{ $t('page.approvalFlow.bizTypeLabel') }}</span>
-          <a-select
-            v-model:value="form.bizType"
-            :options="bizTypeOptions"
-            :disabled="!!editingId"
-            class="flex-1"
-          />
-        </div>
-        <div class="flex items-center gap-2">
-          <span class="w-24 shrink-0">{{ $t('page.approvalFlow.name') }}</span>
-          <a-input v-model:value="form.name" class="flex-1" />
-        </div>
-
-        <div>
-          <div class="mb-2 text-sm font-medium">
-            {{ $t('page.approvalFlow.steps') }}
-          </div>
-          <div
-            v-for="(row, index) in stepRows"
-            :key="index"
-            class="mb-2 flex items-center gap-2"
-          >
-            <span class="w-8 shrink-0 text-gray-400">{{ index + 1 }}.</span>
-            <a-input
-              v-model:value="row.name"
-              :placeholder="$t('page.approvalFlow.stepName')"
-              style="width: 35%"
-            />
-            <a-select
-              v-model:value="row.roleCode"
-              :options="roleOptions"
-              :placeholder="$t('page.approvalFlow.stepRole')"
-              show-search
-              option-filter-prop="label"
-              class="flex-1"
-            />
-            <a-button
-              danger
-              size="small"
-              :disabled="stepRows.length <= 1"
-              @click="removeStep(index)"
-            >
-              {{ $t('ui.button.delete') }}
-            </a-button>
-          </div>
-          <a-button @click="addStep">
-            {{ $t('page.approvalFlow.addStep') }}
-          </a-button>
-        </div>
-      </div>
-    </a-modal>
+    <Drawer />
   </Page>
 </template>

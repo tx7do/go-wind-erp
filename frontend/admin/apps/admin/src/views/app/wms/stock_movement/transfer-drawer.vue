@@ -1,105 +1,110 @@
 <script lang="ts" setup>
-import { computed } from 'vue';
+import type { FormInstance, Rule } from 'ant-design-vue/es/form';
+
+import { computed, reactive, ref } from 'vue';
 
 import { useVbenDrawer } from '@vben/common-ui';
 import { $t } from '@vben/locales';
 
-import { notification } from 'ant-design-vue';
+import {
+  Form as AForm,
+  FormItem as AFormItem,
+  Input as AInput,
+  InputNumber as AInputNumber,
+  Select as ASelect,
+  Textarea as ATextarea,
+  notification,
+} from 'ant-design-vue';
 
-import { useVbenForm } from '#/adapter/form';
-import { useCreateStockPicking } from '#/api';
+import {
+  fetchListWarehouses,
+  PaginationQuery,
+  useCreateStockPicking,
+} from '#/api';
+
+interface TransferFormState {
+  fromWarehouseCode: string | undefined;
+  plannedQuantity: number | undefined;
+  productCode: string;
+  remark: string;
+  toWarehouseCode: string | undefined;
+}
+
+const formRef = ref<FormInstance>();
+const warehouseOptions = ref<Array<{ label: string; value: string }>>([]);
+const warehousesLoading = ref(false);
+
+const formState = reactive<TransferFormState>({
+  fromWarehouseCode: undefined,
+  toWarehouseCode: undefined,
+  productCode: '',
+  plannedQuantity: undefined,
+  remark: '',
+});
+
+const rules = computed<Record<string, Rule[]>>(() => ({
+  fromWarehouseCode: [
+    {
+      required: true,
+      message: $t('ui.placeholder.select'),
+      trigger: 'change',
+    },
+  ],
+  toWarehouseCode: [
+    {
+      required: true,
+      message: $t('ui.placeholder.select'),
+      trigger: 'change',
+    },
+  ],
+  productCode: [
+    {
+      required: true,
+      whitespace: true,
+      message: $t('ui.placeholder.input'),
+      trigger: 'blur',
+    },
+  ],
+  plannedQuantity: [
+    {
+      required: true,
+      type: 'number',
+      min: 1,
+      message: $t('ui.placeholder.input'),
+      trigger: 'change',
+    },
+  ],
+}));
 
 const getTitle = computed(() => $t('page.stockPicking.transfer.title'));
 
-const [BaseForm, baseFormApi] = useVbenForm({
-  showDefaultActions: false,
-  commonConfig: {
-    componentProps: {
-      class: 'w-full',
-    },
-  },
-  schema: [
-    {
-      component: 'ApiSelect',
-      fieldName: 'fromWarehouseCode',
-      label: $t('page.stockPicking.transfer.fromWarehouse'),
-      rules: 'required',
-      componentProps: {
-        allowClear: true,
-        showSearch: true,
-        placeholder: $t('ui.placeholder.select'),
-        api: async () => {
-          const { fetchListWarehouses, PaginationQuery } = await import('#/api');
-          const result = await fetchListWarehouses(
-            // biome-ignore lint/style/noNonNullAssertion: 仓库下拉不分页
-            new PaginationQuery({
-              paging: { page: 1, pageSize: 500 },
-            }),
-          );
-          return result?.items ?? [];
-        },
-        afterFetch: (warehouses: { code?: string; enable?: boolean }[]) =>
-          warehouses
-            .filter((w) => w.enable)
-            .map((w) => ({ label: w.code, value: w.code })),
-      },
-    },
-    {
-      component: 'ApiSelect',
-      fieldName: 'toWarehouseCode',
-      label: $t('page.stockPicking.transfer.toWarehouse'),
-      rules: 'required',
-      componentProps: {
-        allowClear: true,
-        showSearch: true,
-        placeholder: $t('ui.placeholder.select'),
-        api: async () => {
-          const { fetchListWarehouses, PaginationQuery } = await import('#/api');
-          const result = await fetchListWarehouses(
-            // biome-ignore lint/style/noNonNullAssertion: 仓库下拉不分页
-            new PaginationQuery({
-              paging: { page: 1, pageSize: 500 },
-            }),
-          );
-          return result?.items ?? [];
-        },
-        afterFetch: (warehouses: { code?: string; enable?: boolean }[]) =>
-          warehouses
-            .filter((w) => w.enable)
-            .map((w) => ({ label: w.code, value: w.code })),
-      },
-    },
-    {
-      component: 'Input',
-      fieldName: 'productCode',
-      label: $t('page.stockPicking.productCode'),
-      rules: 'required',
-      componentProps: {
-        placeholder: $t('ui.placeholder.input'),
-        allowClear: true,
-      },
-    },
-    {
-      component: 'InputNumber',
-      fieldName: 'plannedQuantity',
-      label: $t('page.stockPicking.plannedQuantity'),
-      rules: 'required',
-      componentProps: {
-        placeholder: $t('ui.placeholder.input'),
-        allowClear: true,
-      },
-    },
-    {
-      component: 'Textarea',
-      fieldName: 'remark',
-      label: $t('page.stockPicking.transfer.remark'),
-      componentProps: {
-        placeholder: $t('ui.placeholder.input'),
-        allowClear: true,
-      },
-    },
-  ],
-});
+async function loadWarehouses() {
+  warehousesLoading.value = true;
+  try {
+    const result = await fetchListWarehouses(
+      new PaginationQuery({ paging: { page: 1, pageSize: 500 } }),
+    );
+    warehouseOptions.value = (result?.items ?? [])
+      .filter((w) => w.enable && w.code)
+      .map((w) => ({
+        label: w.name ? `${w.code} — ${w.name}` : (w.code as string),
+        value: w.code as string,
+      }));
+  } catch {
+    warehouseOptions.value = [];
+  } finally {
+    warehousesLoading.value = false;
+  }
+}
+
+function resetFormState() {
+  formState.fromWarehouseCode = undefined;
+  formState.toWarehouseCode = undefined;
+  formState.productCode = '';
+  formState.plannedQuantity = undefined;
+  formState.remark = '';
+  formRef.value?.clearValidate();
+}
 
 const createMutation = useCreateStockPicking();
 
@@ -109,55 +114,55 @@ const [Drawer, drawerApi] = useVbenDrawer({
   },
 
   async onConfirm() {
-    const validate = await baseFormApi.validate();
-    if (!validate.valid) {
+    try {
+      await formRef.value?.validate();
+    } catch {
+      return;
+    }
+
+    if (
+      formState.fromWarehouseCode &&
+      formState.toWarehouseCode &&
+      formState.fromWarehouseCode === formState.toWarehouseCode
+    ) {
+      notification.error({
+        message: $t('page.stockPicking.transfer.sameWarehouse'),
+      });
       return;
     }
 
     setLoading(true);
-
-    const values = await baseFormApi.getValues();
-
-    const fromWh = values.fromWarehouseCode as string | undefined;
-    const toWh = values.toWarehouseCode as string | undefined;
-
-    if (fromWh && toWh && fromWh === toWh) {
-      notification.error({
-        message: $t('page.stockPicking.transfer.sameWarehouse'),
-      });
-      setLoading(false);
-      return;
-    }
-
     try {
       await createMutation.mutateAsync({
         pickingType: 'INTERNAL',
-        fromWarehouseCode: fromWh,
-        toWarehouseCode: toWh,
+        fromWarehouseCode: formState.fromWarehouseCode,
+        toWarehouseCode: formState.toWarehouseCode,
         moves: [
           {
-            productCode: values.productCode,
-            plannedQuantity: values.plannedQuantity,
+            productCode: formState.productCode.trim(),
+            plannedQuantity: formState.plannedQuantity,
           },
         ],
-        remark: values.remark,
+        remark: formState.remark.trim(),
       });
 
       notification.success({
         message: $t('ui.notification.create_success'),
       });
+      drawerApi.close();
     } catch {
       notification.error({
         message: $t('ui.notification.create_failed'),
       });
     } finally {
-      drawerApi.close();
       setLoading(false);
     }
   },
 
   onOpenChange(isOpen: boolean) {
     if (isOpen) {
+      resetFormState();
+      loadWarehouses();
       setLoading(false);
     }
   },
@@ -169,7 +174,83 @@ function setLoading(loading: boolean) {
 </script>
 
 <template>
-  <Drawer :title="getTitle">
-    <BaseForm />
+  <Drawer :title="getTitle" class="w-[540px] max-w-[95vw]">
+    <AForm
+      ref="formRef"
+      :model="formState"
+      :rules="rules"
+      class="px-1 pt-1"
+      layout="vertical"
+    >
+      <div class="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
+        <AFormItem
+          :label="$t('page.stockPicking.transfer.fromWarehouse')"
+          name="fromWarehouseCode"
+        >
+          <ASelect
+            v-model:value="formState.fromWarehouseCode"
+            :loading="warehousesLoading"
+            :options="warehouseOptions"
+            :placeholder="$t('ui.placeholder.select')"
+            allow-clear
+            option-filter-prop="label"
+            show-search
+          />
+        </AFormItem>
+
+        <AFormItem
+          :label="$t('page.stockPicking.transfer.toWarehouse')"
+          name="toWarehouseCode"
+        >
+          <ASelect
+            v-model:value="formState.toWarehouseCode"
+            :loading="warehousesLoading"
+            :options="warehouseOptions"
+            :placeholder="$t('ui.placeholder.select')"
+            allow-clear
+            option-filter-prop="label"
+            show-search
+          />
+        </AFormItem>
+      </div>
+
+      <div class="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
+        <AFormItem
+          :label="$t('page.stockPicking.productCode')"
+          name="productCode"
+        >
+          <AInput
+            v-model:value="formState.productCode"
+            :placeholder="$t('ui.placeholder.input')"
+            allow-clear
+            class="font-mono"
+          />
+        </AFormItem>
+
+        <AFormItem
+          :label="$t('page.stockPicking.plannedQuantity')"
+          name="plannedQuantity"
+        >
+          <AInputNumber
+            v-model:value="formState.plannedQuantity"
+            :min="1"
+            :placeholder="$t('ui.placeholder.input')"
+            :precision="0"
+            class="w-full tabular-nums"
+          />
+        </AFormItem>
+      </div>
+
+      <AFormItem :label="$t('page.stockPicking.transfer.remark')" name="remark">
+        <ATextarea
+          v-model:value="formState.remark"
+          :maxlength="500"
+          :placeholder="$t('ui.placeholder.input')"
+          :rows="4"
+          allow-clear
+          show-count
+        />
+      </AFormItem>
+    </AForm>
   </Drawer>
 </template>

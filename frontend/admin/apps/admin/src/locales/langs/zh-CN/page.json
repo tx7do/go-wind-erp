@@ -14,7 +14,30 @@
     "register": "注册",
     "codeLogin": "验证码登录",
     "qrcodeLogin": "二维码登录",
-    "forgetPassword": "忘记密码"
+    "forgetPassword": "忘记密码",
+    "brandFeatureTenant": "多租户隔离",
+    "brandFeatureRbac": "细粒度权限",
+    "brandFeatureAi": "AI 智能助手",
+    "brandFeatureAudit": "全链路审计",
+    "mfaChallenge": "MFA 验证",
+    "forgotTitle": "找回密码",
+    "forgotDesc": "输入绑定的邮箱或手机号，我们将发送验证码",
+    "forgotIdentifier": "邮箱 / 手机号",
+    "forgotIdentifierPlaceholder": "请输入绑定的邮箱或手机号",
+    "forgotIdentifierRequired": "请输入绑定的邮箱或手机号",
+    "forgotSendCode": "发送验证码",
+    "forgotCodeSent": "验证码已发送，请查收邮箱/短信",
+    "forgotSendFailed": "验证码发送失败",
+    "forgotCode": "验证码",
+    "forgotCodePlaceholder": "请输入验证码",
+    "forgotCodeRequired": "请输入验证码",
+    "forgotNewPassword": "新密码",
+    "forgotNewPasswordPlaceholder": "请输入新密码",
+    "forgotNewPasswordRequired": "请输入新密码",
+    "forgotReset": "重置密码",
+    "forgotResetSuccess": "密码已重置，请使用新密码登录",
+    "forgotResetFailed": "密码重置失败",
+    "backToLogin": "返回登录"
   },
   "dashboard": {
     "title": "概览",
@@ -80,7 +103,8 @@
     "profitMonth": "本月利润（元）",
     "arApBalance": "应收 / 应付余额（元）",
     "expiringLotsTitle": "临期批次预警（30 天内到期）",
-    "expiringLotsCount": "{count} 个批次待处理"
+    "expiringLotsCount": "{count} 个批次待处理",
+    "workspace": "工作台"
   },
   "user": {
     "moduleName": "用户",
@@ -120,7 +144,8 @@
       "orgUnitId": "所属组织",
       "positionId": "所属岗位",
       "workId": "工号",
-      "status": "状态"
+      "status": "状态",
+      "locale": "偏好语言"
     },
     "button": {
       "create": "创建账号",
@@ -140,6 +165,84 @@
         "editPassword": "修改密码",
         "accountBind": "账号绑定",
         "notification": "消息通知",
+        "notify": {
+          "accountPasswordTitle": "账户密码",
+          "accountPasswordDesc": "其他用户的消息将以站内信的形式通知",
+          "systemMsgTitle": "系统消息",
+          "systemMsgDesc": "系统消息将以站内信的形式通知",
+          "todoTaskTitle": "待办任务",
+          "todoTaskDesc": "待办任务将以站内信的形式通知"
+        },
+        "activeSessions": "活跃会话",
+        "tenantUsage": "套餐用量"
+      },
+      "security": {
+        "password": "登录密码",
+        "passwordDesc": "建议定期修改密码，并搭配两步验证提升账户安全性",
+        "modify": "修改"
+      },
+      "bind": {
+        "email": "邮箱账号",
+        "phone": "手机号",
+        "emailDesc": "用于接收系统通知",
+        "phoneDesc": "用于身份验证",
+        "bound": "已绑定：{value}",
+        "unbound": "未绑定，可在基本设置中填写",
+        "modify": "修改",
+        "bindNow": "立即绑定",
+        "rebind": "换绑",
+        "bindEmailTitle": "绑定邮箱",
+        "newEmail": "新邮箱",
+        "newEmailPlaceholder": "请输入新邮箱地址",
+        "vcode": "验证码",
+        "vcodePlaceholder": "请输入邮箱验证码",
+        "sendVcode": "发送验证码",
+        "codeSent": "已发送，请查收",
+        "vcodeSendFailed": "验证码发送失败",
+        "newEmailRequired": "请输入新邮箱地址",
+        "vcodeRequired": "请输入验证码",
+        "confirmBind": "确认绑定",
+        "bindSuccess": "邮箱绑定成功",
+        "bindFailed": "绑定失败"
+      },
+      "notification": {
+        "quietTitle": "静音时段",
+        "quietDesc": "静音时段内不实时推送站内信通知（桌面通知与角标不再即时弹出），消息仍会进入收件箱，随时可查。",
+        "quietEnable": "启用静音时段",
+        "quietTimeRange": "静音窗口（支持跨零点，如 22:00 至 08:00）",
+        "quietTimeRequired": "请选择静音时段",
+        "quietZeroWidth": "静音开始与结束时间不能相同",
+        "muteTitle": "分类退订",
+        "muteDesc": "退订后不再接收该分类的全员广播消息；点对点直接发给你的消息不受影响。",
+        "noCategories": "当前租户暂无可选分类",
+        "save": "保存偏好",
+        "saveSuccess": "通知偏好已保存",
+        "saveFailed": "保存通知偏好失败",
+        "transactionalNote": "验证码等事务性邮件不受本页配置影响，始终照常发送。",
+        "startTime": "开始时间",
+        "endTime": "结束时间"
+      },
+      "info": {
+        "username": "用户名",
+        "roleNames": "角色",
+        "orgUnitNames": "所属组织",
+        "positionNames": "所属岗位",
+        "tenantName": "所属租户",
+        "lastLoginAt": "最后登录时间",
+        "lastLoginIp": "最后登录IP",
+        "createdAt": "创建时间"
+      },
+      "usage": {
+        "plan": "当前套餐：",
+        "noPlan": "未订阅套餐",
+        "empty": "当前账号无套餐用量数据。",
+        "loading": "加载中…",
+        "reached": "已达上限",
+        "USER_LIMIT": "用户数",
+        "STORAGE": "存储空间 (MB)",
+        "API_CALL": "API 调用次数",
+        "AI_TOKENS": "AI Token 用量"
+      },
       "notify": {
         "accountPasswordTitle": "账户密码",
         "accountPasswordDesc": "其他用户的消息将以站内信的形式通知",
@@ -147,7 +250,6 @@
         "systemMsgDesc": "系统消息将以站内信的形式通知",
         "todoTaskTitle": "待办任务",
         "todoTaskDesc": "待办任务将以站内信的形式通知"
-      }
       }
     },
     "detail": {
@@ -174,7 +276,45 @@
         "lastLoginAt": "最后登录时间",
         "lastLoginIp": "最后登录IP"
       }
-    }
+    },
+    "resetMfaConfirmTitle": "重置该用户的 MFA？",
+    "resetMfaConfirmDesc": "将清空其 TOTP 认证器绑定，用户下次登录无需二次验证，需重新绑定。",
+    "resetMfaSuccess": "MFA 已重置",
+    "resetMfaFailed": "MFA 重置失败",
+    "editPasswordTitle": "修改登录密码",
+    "passwordStrength": "密码强度",
+    "ruleLen8": "至少 8 位",
+    "ruleLetter": "包含字母",
+    "ruleDigit": "包含数字",
+    "ruleSpecial": "包含特殊字符",
+    "strengthWeak": "弱",
+    "strengthFair": "一般",
+    "strengthStrong": "强",
+    "strengthVeryStrong": "极强",
+    "reloginAfterChange": "修改成功后需重新登录",
+    "detailTitle": "用户详情",
+    "sectionAccountContact": "账号与联系方式",
+    "sectionOrgPermission": "组织与权限",
+    "sectionLoginTime": "登录与时间",
+    "sectionRemark": "备注说明",
+    "noRemark": "暂无备注",
+    "enableConfirmTitle": "确定启用该账户吗？",
+    "enableAccount": "启用账户",
+    "disableAccount": "禁用账户",
+    "tabLoginLogs": "登录日志",
+    "sectionAccountInfo": "账号信息",
+    "sectionAffiliationPerm": "归属与权限",
+    "sectionOtherInfo": "其他信息",
+    "revokeOthersSuccess": "已下线其他全部会话",
+    "revokeOthersConfirm": "确定下线其他 {count} 个会话吗？",
+    "revokeOthersBtn": "下线其他全部",
+    "dndCrossMidnightTip": "支持跨零点时段（如 22:00 → 08:00）",
+    "selectAll": "全选",
+    "clearAll": "清空",
+    "bound": "已绑定",
+    "unbound": "未绑定",
+    "personalInfoSection": "个人资料",
+    "mfaSection": "多因素认证"
   },
   "role": {
     "moduleName": "角色",
@@ -212,7 +352,12 @@
     "parentIdPlaceholder": "选择父角色（可选）",
     "permCapHint": "可选权限已收窄为父角色的授权范围",
     "permTrimConfirmTitle": "权限收敛确认",
-    "permTrimConfirmContent": "该角色有 {count} 个权限点超出父角色的授权范围，保存后将被移除。是否继续？"
+    "permTrimConfirmContent": "该角色有 {count} 个权限点超出父角色的授权范围，保存后将被移除。是否继续？",
+    "tenantSwitcherAllTenants": "平台全域（默认）",
+    "tenantSwitcherExitImpersonation": "退出代租户",
+    "homePath": "默认首页路由",
+    "homePathPlaceholder": "该角色用户登录后的落地页，如 /dashboard；留空为系统默认",
+    "searchPermPlaceholder": "搜索权限分组或名称..."
   },
   "permission": {
     "moduleName": "权限",
@@ -233,7 +378,11 @@
     "button": {
       "create": "创建权限",
       "syncPermissions": "同步权限"
-    }
+    },
+    "searchPlaceholder": "搜索关键词...",
+    "onlySelected": "只看已选 ({count})",
+    "searchMenuPlaceholder": "搜索菜单名称...",
+    "searchApiPlaceholder": "搜索方法、路径或描述..."
   },
   "permissionGroup": {
     "moduleName": "权限分组",
@@ -261,7 +410,9 @@
     "languageName": "语言名称",
     "button": {
       "create": "新增"
-    }
+    },
+    "i18nConfig": "国际化",
+    "filledProgress": "已填 {filled}/{total}"
   },
   "menu": {
     "moduleName": "菜单",
@@ -287,7 +438,14 @@
       "authority": "多个权限用逗号隔开，如：sys:user:add,sys:user:edit"
     },
     "button": {
-      "create": "创建菜单"
+      "create": "创建菜单",
+      "sync": "同步菜单"
+    },
+    "text": {
+      "do_you_want_sync_menus": "将把本地静态路由增量合并到后端菜单：按路径新增缺失菜单、原位更新已有菜单（保留菜单 ID 与角色授权）；后端多出的菜单会保留。确定继续？"
+    },
+    "system": {
+      "accessKeys": "OpenAPI 凭证"
     }
   },
   "orgUnit": {
@@ -312,7 +470,12 @@
     "description": "组织描述",
     "button": {
       "create": "创建组织"
-    }
+    },
+    "currentSelection": "当前选择",
+    "allUnits": "全部机构",
+    "sectionBasicInfo": "基础信息",
+    "sectionBusinessInfo": "工商信息",
+    "sectionDescriptionRemark": "描述与备注"
   },
   "position": {
     "moduleName": "职位",
@@ -327,7 +490,9 @@
     "headcount": "编制人数",
     "button": {
       "create": "创建职位"
-    }
+    },
+    "sectionBasicInfo": "基础信息",
+    "sectionDescriptionRemark": "描述与备注"
   },
   "tenant": {
     "moduleName": "租户",
@@ -357,7 +522,28 @@
       "tenant_code_exists": "租户编码已存在，请更换后重新创建！",
       "user_username_exists": "管理员用户名已存在，请更换后重新创建！"
     },
-    "tenant_code_exists": "租户编码已存在"
+    "tenant_code_exists": "租户编码已存在",
+    "usageSection": "用量与配额",
+    "usageUserCount": "当前用户数",
+    "usageStorage": "存储占用",
+    "usageApiCalls": "API 调用次数",
+    "usagePlan": "订阅套餐",
+    "usageNoPlan": "未关联套餐",
+    "cleanupData": "清理数据",
+    "cleanupConfirmTitle": "确认清理租户数据",
+    "cleanupConfirmDesc": "此操作将硬删该租户的全部业务数据，保留租户记录并将状态改为 OFF，不可恢复。确定继续吗？",
+    "cleanupSuccess": "租户数据已清理",
+    "cleanupFailed": "清理失败",
+    "quotaType": "配额类型",
+    "trash": "回收站",
+    "restore": "恢复",
+    "purge": "彻底删除",
+    "activeTenants": "在营租户",
+    "restoreConfirm": "确认恢复该{moduleName}吗？",
+    "purgeConfirmTitle": "确认彻底删除？",
+    "purgeConfirmDesc": "彻底删除后数据不可恢复，请谨慎操作。",
+    "restoreSuccess": "恢复成功",
+    "purgeSuccess": "已彻底删除"
   },
   "file": {
     "moduleName": "文件",
@@ -406,7 +592,51 @@
       "do_you_want_start_task": "您确定要启动该任务吗？",
       "do_you_want_restart_task": "您确定要重启该任务吗？",
       "do_you_want_stop_task": "您确定要停止该任务吗？"
-    }
+    },
+    "name": "任务名称",
+    "namePlaceholder": "留空则默认使用任务标识",
+    "sysTasksButton": "系统级任务",
+    "sysTasksTitle": "系统级常驻任务",
+    "sysTaskType": "任务类型",
+    "sysTaskCron": "调度计划",
+    "sysTaskNext": "下次执行",
+    "sysTaskPrev": "上次执行",
+    "sysTaskNeverRun": "从未运行",
+    "sysTaskSchedules": "调度计划",
+    "sysTaskStates": "运行状态",
+    "sysTaskFailures": "最近失败",
+    "sysTaskQueueHint": "队列 {queue}（只读 asynq，每 5 分钟自动评估的任务在此可见）",
+    "sysTaskActive": "执行中",
+    "sysTaskPending": "待执行",
+    "sysTaskRetry": "重试",
+    "sysTaskArchived": "已归档",
+    "sysTaskState": "状态",
+    "sysTaskLastError": "最后错误",
+    "sysTaskFailedAt": "失败时间",
+    "sysTaskRetried": "已试/上限",
+    "sysTaskNoFailures": "没有失败记录。",
+    "sysTaskLoading": "读取中…",
+    "sysTaskLoadFailed": "读取失败",
+    "cronDesc": {
+      "weekday0": "周日",
+      "weekday1": "周一",
+      "weekday2": "周二",
+      "weekday3": "周三",
+      "weekday4": "周四",
+      "weekday5": "周五",
+      "weekday6": "周六",
+      "everyMinute": "每分钟",
+      "everyNMinutes": "每 {n} 分钟",
+      "hourlyAt": "每小时 {min} 分",
+      "everyNHoursOnHour": "每 {n} 小时整点",
+      "everyNHoursAt": "每 {n} 小时第 {min} 分",
+      "dailyAt": "每天 {hour}:{min}",
+      "weeklyAt": "每{weekday} {hour}:{min}",
+      "monthlyAt": "每月 {day} 日 {hour}:{min}"
+    },
+    "invalidJsonPayload": "当前载荷不是合法的 JSON",
+    "formatJson": "格式化 JSON",
+    "preview": "预览"
   },
   "internalMessage": {
     "moduleName": "站内信",
@@ -432,7 +662,25 @@
     "sendScope": "发送范围",
     "sendScopeAll": "全员",
     "sendScopeUsers": "指定用户",
-    "targetUsers": "接收用户"
+    "targetUsers": "接收用户",
+    "detail": "消息详情",
+    "requiredTargetUsers": "请选择接收用户",
+    "publishSettings": "发布设置",
+    "backToList": "返回列表",
+    "saveDraft": "保存草稿",
+    "sendNow": "立即发送",
+    "sendAllWarning": "当前将向全员发送该消息，提交后立即生效。",
+    "unsavedTitle": "有未保存的修改",
+    "unsavedDesc": "离开当前页面将丢失未保存的内容，确定要离开吗？",
+    "leaveConfirm": "确定离开",
+    "sendSummaryTitle": "发送摘要",
+    "statusDraft": "草稿",
+    "statusPublishNow": "立即发布",
+    "targetScopeLabel": "目标范围：",
+    "scopeAll": "全员可见",
+    "scopeSelected": "指定用户",
+    "draftHint": "保存后仅保存在草稿箱，不会立即向用户推送通知。",
+    "publishHint": "提交后将按所选范围立即发送站内信并触发实时推送。"
   },
   "internalMessageCategory": {
     "moduleName": "消息分类",
@@ -441,7 +689,9 @@
     "parentId": "父节点",
     "button": {
       "create": "创建分类"
-    }
+    },
+    "sectionBasicInfo": "基础信息",
+    "sectionRemark": "备注说明"
   },
   "privateMessage": {
     "moduleName": "私信消息",
@@ -462,7 +712,22 @@
     "riskScore": "风险评分",
     "riskLevel": "风险等级",
     "riskFactors": "风险因素",
-    "createdAt": "日志时间"
+    "createdAt": "日志时间",
+    "userId": "用户ID",
+    "loginMethod": "登录方式",
+    "tenantName": "租户名称",
+    "osName": "操作系统",
+    "browserName": "浏览器",
+    "userAgent": "User-Agent",
+    "mfaStatus": "MFA状态",
+    "sessionId": "会话ID",
+    "requestId": "请求ID",
+    "traceId": "链路ID",
+    "logHash": "日志哈希",
+    "signature": "签名",
+    "sectionBasic": "基本信息",
+    "sectionDevice": "设备信息",
+    "sectionOther": "其他信息"
   },
   "apiAuditLog": {
     "moduleName": "API日志",
@@ -521,7 +786,18 @@
     "maskingRules": "脱敏规则",
     "businessPurpose": "业务处理目的",
     "dataCategory": "数据分类",
-    "dbUser": "数据库用户"
+    "dbUser": "数据库用户",
+    "userId": "用户ID",
+    "tenantId": "租户ID",
+    "tenantName": "租户名称",
+    "traceId": "追踪ID",
+    "logHash": "日志哈希",
+    "signature": "数字签名",
+    "sectionBasic": "基本信息",
+    "sectionOther": "其他信息",
+    "sectionSql": "SQL详情",
+    "dataMaskedYes": "已脱敏",
+    "dataMaskedNo": "未脱敏"
   },
   "operationAuditLog": {
     "moduleName": "操作日志",
@@ -536,7 +812,15 @@
     "requestId": "请求ID",
     "success": "操作状态",
     "ipAddress": "IP地址",
-    "geoLocation": "地理位置"
+    "geoLocation": "地理位置",
+    "failureReason": "失败原因",
+    "userId": "操作者ID",
+    "tenantName": "租户名称",
+    "traceId": "追踪ID",
+    "logHash": "日志哈希",
+    "signature": "数字签名",
+    "sectionBasic": "基本信息",
+    "sectionOther": "其他信息"
   },
   "permissionAuditLog": {
     "moduleName": "权限变更日志",
@@ -551,7 +835,14 @@
     "targetId": "目标ID",
     "targetName": "目标名称",
     "action": "动作",
-    "reason": "变更原因"
+    "reason": "变更原因",
+    "newValue": "变更后数据",
+    "oldValue": "变更前数据",
+    "tenantId": "租户ID",
+    "logHash": "日志哈希",
+    "signature": "数字签名",
+    "sectionBasic": "基本信息",
+    "sectionOther": "其他信息"
   },
   "api": {
     "moduleName": "API资源",
@@ -563,7 +854,9 @@
     "button": {
       "create": "创建API",
       "sync": "同步API"
-    }
+    },
+    "sectionApiDef": "接口定义",
+    "sectionModule": "所属模块"
   },
   "loginPolicy": {
     "moduleName": "登录策略",
@@ -573,7 +866,8 @@
     "value": "限制值",
     "reason": "限制原因",
     "button": {
-      "create": "创建限制"
+      "create": "创建限制",
+      "update": "更新策略"
     }
   },
   "language": {
@@ -608,9 +902,15 @@
   "warehouse": {
     "moduleName": "仓库",
     "code": "仓库编码",
+    "codePlaceholder": "例如：WH-BJ",
     "name": "仓库名称",
     "location": "仓库地址",
+    "locationPlaceholder": "请输入详细地址或区域位置",
     "enable": "启用状态",
+    "sectionBasic": "基本信息",
+    "sectionLocation": "位置与备注",
+    "remarkPlaceholder": "可填写仓库用途、温控条件、负责说明等备注信息",
+    "copied": "已复制仓库编码",
     "button": {
       "create": "创建仓库"
     }
@@ -619,7 +919,8 @@
     "moduleName": "库存量",
     "locationId": "库位ID",
     "productCode": "产品编码",
-    "quantity": "库存数量"
+    "quantity": "库存数量",
+    "copied": "已复制产品编码"
   },
   "stockPicking": {
     "moduleName": "拣货单",
@@ -808,10 +1109,18 @@
   "product": {
     "moduleName": "商品",
     "code": "SKU编码",
+    "codePlaceholder": "例如：SKU-A001",
     "name": "商品名称",
     "spec": "规格",
+    "specPlaceholder": "例如：M8×30mm",
     "unit": "单位",
+    "unitPlaceholder": "例如：个 / 套 / 米",
     "enable": "启用状态",
+    "sectionBasic": "基本信息",
+    "sectionAttr": "规格与单位",
+    "sectionRemark": "备注信息",
+    "remarkPlaceholder": "可填写材质、包装规格、保质期等补充说明",
+    "copied": "已复制 SKU 编码",
     "button": {
       "create": "创建商品"
     }
@@ -822,6 +1131,12 @@
     "bucket": "分桶",
     "count": "笔数",
     "totalAmount": "金额（元）",
+    "share": "金额占比",
+    "total": "合计",
+    "summaryTotalAmount": "未结清总额",
+    "summaryTotalCount": "未结清笔数",
+    "summaryOverdueAmount": "已逾期金额",
+    "summaryOverdueRatio": "逾期占比",
     "bucketLabel": {
       "overdue": "已逾期",
       "0_7": "0-7 天",
@@ -863,6 +1178,12 @@
     "bucket": "分桶",
     "count": "笔数",
     "totalAmount": "金额（元）",
+    "share": "金额占比",
+    "total": "合计",
+    "summaryTotalAmount": "未结清总额",
+    "summaryTotalCount": "未结清笔数",
+    "summaryOverdueAmount": "已逾期金额",
+    "summaryOverdueRatio": "逾期占比",
     "bucketLabel": {
       "overdue": "已逾期",
       "0_7": "0-7 天",
@@ -899,6 +1220,8 @@
     "itemsRequired": "至少需要一条明细",
     "moduleName": "销售单",
     "soNumber": "销售单号",
+    "copied": "已复制销售单号",
+    "amountRangeLabel": "订单总额",
     "quantity": "数量",
     "fulfillQuantity": "已发数量",
     "skuCode": "SKU",
@@ -994,11 +1317,27 @@
     "stepsCount": "级数",
     "stepsOverview": "级定义",
     "steps": "审批级（按顺序逐级推进）",
-    "stepName": "级名称（如：主管复核）",
-    "stepRole": "审批角色（持有者可审本级）",
+    "stepName": "如：主管复核",
+    "stepNameLabel": "级名称",
+    "stepRole": "请选择审批角色",
+    "stepRoleLabel": "审批角色",
     "addStep": "添加级",
     "stepsRequired": "至少需要一级审批",
+    "stepRoleRequired": "请选择审批角色",
     "formInvalid": "请填写业务类型与流程名称",
+    "basicInfo": "基本信息",
+    "preview": "流程预览",
+    "previewStart": "发起",
+    "previewEnd": "完成",
+    "moveUp": "上移",
+    "moveDown": "下移",
+    "minOneStep": "至少保留一级审批",
+    "stepLabel": "第 {index} 级",
+    "stepsBadge": "{count} 级",
+    "defaultStepName": "审批",
+    "searchPlaceholder": "搜索流程名称或业务类型",
+    "resetFilter": "重置",
+    "bizTypeLocked": "编辑时不可修改业务类型",
     "bizType": {
       "PURCHASE_ORDER": "采购单",
       "SALES_ORDER": "销售单",

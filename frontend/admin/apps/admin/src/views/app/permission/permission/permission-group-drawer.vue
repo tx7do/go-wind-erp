@@ -1,4 +1,4 @@
-<script lang="ts" setup>
+﻿<script lang="ts" setup>
 import { computed, ref } from 'vue';
 
 import { useVbenDrawer } from '@vben/common-ui';
@@ -9,13 +9,16 @@ import { notification } from 'ant-design-vue';
 
 import { useVbenForm } from '#/adapter/form';
 import {
-  apiClient,
   buildPermissionGroupTree,
   fetchListPermissionGroups,
-  makeUpdateMask,
   PaginationQuery,
   statusList,
+  useCreatePermissionGroup,
+  useUpdatePermissionGroup,
 } from '#/api';
+
+const { mutateAsync: createPermissionGroup } = useCreatePermissionGroup();
+const { mutateAsync: updatePermissionGroup } = useUpdatePermissionGroup();
 
 const data = ref();
 
@@ -131,6 +134,7 @@ const [BaseForm, baseFormApi] = useVbenForm({
 const closeGuard = useFormCloseGuard(baseFormApi);
 
 const [Drawer, drawerApi] = useVbenDrawer({
+  placement: 'left',
   onBeforeClose: () => closeGuard.onBeforeClose(),
   onCancel() {
     drawerApi.close();
@@ -152,14 +156,8 @@ const [Drawer, drawerApi] = useVbenDrawer({
 
     try {
       await (data.value?.create
-        ? apiClient.permissionGroupService.Create({
-            data: { ...values } as any,
-          })
-        : apiClient.permissionGroupService.Update({
-            id: data.value.row.id,
-            data: { ...values } as any,
-            updateMask: makeUpdateMask(Object.keys(values)),
-          }));
+        ? createPermissionGroup(values)
+        : updatePermissionGroup({ id: data.value.row.id, values }));
 
       notification.success({
         message: data.value?.create
@@ -167,7 +165,8 @@ const [Drawer, drawerApi] = useVbenDrawer({
           : $t('ui.notification.update_success'),
       });
       closeGuard.markClean();
-    } catch {
+    } catch (error) {
+      console.error('Failed to save permission group:', error);
       notification.error({
         message: data.value?.create
           ? $t('ui.notification.create_failed')
@@ -194,7 +193,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
 });
 
 function setLoading(loading: boolean) {
-  drawerApi.setState({ confirmLoading: loading });
+  drawerApi.setState({ loading });
 }
 </script>
 
